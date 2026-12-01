@@ -31,7 +31,7 @@ Every tab also has Lead ID, Received, Status (dropdown), Page, Source (utm value
 4. Click **Save**, choose the `setup` function in the toolbar and **Run**. Approve the permissions (Google says "unverified" because it is your own script: **Advanced → Go to project**). This creates the three tabs, the Summary tab and the 9:00 / 17:00 digest.
 5. Choose `testAllForms` and **Run**. Three test rows (Status "Spam", so they do not count as unread) are added and three test emails arrive. If they do, the script works.
 6. **Deploy → New deployment → Web app**. *Execute as:* **Me**. *Who has access:* **Anyone**. Deploy and copy the **Web app URL** (ends in `/exec`). Opening it in a browser must show `{"ok":true,"service":"SublimeHR leads endpoint"}`.
-7. Paste the URL into `src/data.mjs`:
+7. Paste the URL into `src/data.mjs` (already done for the live deployment):
    ```js
    formEndpoint: "https://script.google.com/macros/s/XXXX/exec",
    ```

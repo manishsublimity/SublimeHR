@@ -41,7 +41,7 @@ var CONFIG = {
 var STATUSES = ["New", "Read", "In progress", "Won", "Lost", "Spam"];
 var UNREAD = "New";
 
-// One entry per website form. `fields` are [key in the posted JSON, column header].
+// One entry per website form. 'fields' are [key in the posted JSON, column header].
 var FORMS = {
   book_demo: {
     tab: "Book a demo", prefix: "BD", label: "Book a demo", requireCompany: true,
@@ -176,7 +176,7 @@ function parseBody_(e) {
     clean[k] = String(v == null ? "" : v).trim().slice(0, k === "message" ? 3000 : 300);
   });
   // The forms send module slugs ("employee-management"); store readable names.
-  if (clean.modules) clean.modules = clean.modules.split(",").map(function (m) { return m.trim().replace(/-/g, " ").replace(/\w/g, function (c) { return c.toUpperCase(); }); }).join(", ");
+  if (clean.modules) clean.modules = clean.modules.split(",").map(function (m) { return m.trim().replace(/-/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }).join(", ");
   // The contact form sends "[Topic] message"; keep the topic in its own column and the message clean.
   if (clean.topic && clean.message && clean.message.indexOf("[" + clean.topic + "] ") === 0) clean.message = clean.message.slice(clean.topic.length + 3);
   return clean;
@@ -324,7 +324,7 @@ function telegram_(text) {
 }
 
 // ===== One-time setup =========================================================
-// Run `setup` once from the editor. It makes the three tabs and the Summary tab, and sets up the twice-daily digest.
+// Run setup once from the editor. It makes the three tabs and the Summary tab, and sets up the twice-daily digest.
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.setSpreadsheetTimeZone(CONFIG.TIME_ZONE);
@@ -344,8 +344,8 @@ function summary_(ss) {
   sh.getRange(1, 1, 1, 6).setValues([["Form", "Total", "Unread (New)", "Read / handled", "In progress", "Last received"]]).setFontWeight("bold").setBackground("#2F72B8").setFontColor("#FFFFFF");
   FORM_ORDER.forEach(function (k, i) {
     var f = FORMS[k], t = "'" + f.tab + "'!", r = i + 2;
-    sh.getRange(r, 1, 1, 6).setFormulas([[
-      f.tab,
+    sh.getRange(r, 1).setValue(f.tab);
+    sh.getRange(r, 2, 1, 5).setFormulas([[
       "=COUNTA(" + t + "A2:A)",
       '=COUNTIF(' + t + 'C2:C,"New")',
       "=B" + r + "-C" + r,
@@ -353,11 +353,15 @@ function summary_(ss) {
       "=IFERROR(MAX(" + t + "B2:B),\"\")"
     ]]);
   });
-  sh.getRange(5, 1, 1, 6).setFormulas([["All forms", "=SUM(B2:B4)", "=SUM(C2:C4)", "=SUM(D2:D4)", "=SUM(E2:E4)", "=MAX(F2:F4)"]]).setFontWeight("bold");
+  sh.getRange(5, 1).setValue("All forms");
+  sh.getRange(5, 2, 1, 5).setFormulas([["=SUM(B2:B4)", "=SUM(C2:C4)", "=SUM(D2:D4)", "=SUM(E2:E4)", "=MAX(F2:F4)"]]);
+  sh.getRange("A5:F5").setFontWeight("bold");
   sh.getRange("F2:F5").setNumberFormat("dd mmm yyyy, HH:mm");
   sh.getRange("C2:C5").setFontWeight("bold").setFontColor("#B54708");
   sh.setColumnWidths(1, 6, 140);
   sh.getRange(7, 1).setValue('How it works: every new enquiry arrives with Status "New" (highlighted). Change the Status to Read, In progress, Won, Lost or Spam and it counts as read.').setFontColor("#5B6B84");
+  var blank = ss.getSheetByName("Sheet1");
+  if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
 }
 
 // Handy checks from the editor -------------------------------------------------
