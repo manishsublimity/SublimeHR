@@ -27,10 +27,7 @@ Every tab also has Lead ID, Received, Status (dropdown), Page, Source (utm value
 
 1. Open [sheets.new](https://sheets.new) signed in to the Google account that should own the leads. Name the file **SublimeHR Leads**.
 2. **Extensions → Apps Script**. Delete the starter code and paste all of [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
-3. At the top, in `NOTIFY_EMAILS`, keep `tanzim@sublimity.com` and **add the owner's own address**:
-   ```js
-   NOTIFY_EMAILS: ["tanzim@sublimity.com", "owner@example.com"],
-   ```
+3. At the top, `NOTIFY_EMAILS` already lists the team (`sales@sublimitysoft.com`, `tanzeem@sublimitysoft.com`). `TESTING_EMAILS` holds one extra inbox that gets the same mails while the forms are tested; when testing is over, change it to `[]` and redeploy.
 4. Click **Save**, choose the `setup` function in the toolbar and **Run**. Approve the permissions (Google says "unverified" because it is your own script: **Advanced → Go to project**). This creates the three tabs, the Summary tab and the 9:00 / 17:00 digest.
 5. Choose `testAllForms` and **Run**. Three test rows (Status "Spam", so they do not count as unread) are added and three test emails arrive. If they do, the script works.
 6. **Deploy → New deployment → Web app**. *Execute as:* **Me**. *Who has access:* **Anyone**. Deploy and copy the **Web app URL** (ends in `/exec`). Opening it in a browser must show `{"ok":true,"service":"SublimeHR leads endpoint"}`.

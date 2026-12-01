@@ -20,8 +20,11 @@
 
 // ===== Configuration =========================================================
 var CONFIG = {
-  // Who gets the instant email and the digest. ADD THE OWNER'S OWN ADDRESS HERE.
-  NOTIFY_EMAILS: ["tanzim@sublimity.com"],
+  // The team that gets every instant email and the digest.
+  NOTIFY_EMAILS: ["sales@sublimitysoft.com", "tanzeem@sublimitysoft.com"],
+  // TESTING ONLY: extra inbox that receives the same mails while the forms are being tested.
+  // The owner will say when to remove it: delete the address (keep the brackets: []) and redeploy.
+  TESTING_EMAILS: ["manish.sublimitysoft@gmail.com"],
   SEND_CONFIRMATION_TO_LEAD: true,   // auto-reply to the person who submitted
   DIGEST_HOURS: [9, 17],             // hours of the day (24h, spreadsheet time zone) for the unread reminder
   DIGEST_WHEN_NOTHING_UNREAD: false, // true = also send a short "all clear" mail
@@ -60,6 +63,7 @@ var HEAD = [["id", "Lead ID"], ["received", "Received"], ["status", "Status"]]; 
 var TAIL = [["page", "Page"], ["source", "Source"], ["handled", "Handled at"], ["notes", "Internal notes"]];
 
 function columns_(form) { return HEAD.concat(form.fields, TAIL); }
+function recipients_() { return CONFIG.NOTIFY_EMAILS.concat(CONFIG.TESTING_EMAILS || []).join(","); }
 function colIndex_(form, key) {
   var cols = columns_(form);
   for (var i = 0; i < cols.length; i++) if (cols[i][0] === key) return i + 1;
@@ -142,7 +146,7 @@ function sendDigest() {
     '<h2 style="margin:0 0 4px;color:#2F72B8">' + esc_(subject) + "</h2>" +
     '<p style="margin:0 0 14px;color:#5B6B84">A lead is unread until you change its Status from "New". ' +
     '<a href="' + ss.getUrl() + '">Open the leads sheet</a></p>' + blocks.join("") + "</div>";
-  MailApp.sendEmail({ to: CONFIG.NOTIFY_EMAILS.join(","), name: CONFIG.COMPANY_NAME + " Website", subject: subject, htmlBody: html, body: plain.join("\n") + "\n" + ss.getUrl() });
+  MailApp.sendEmail({ to: recipients_(), name: CONFIG.COMPANY_NAME + " Website", subject: subject, htmlBody: html, body: plain.join("\n") + "\n" + ss.getUrl() });
   try { telegram_(subject + "\n" + plain.join("\n") + "\n" + ss.getUrl()); } catch (e) { console.error(e); }
 }
 
@@ -285,7 +289,7 @@ function notifyTeam_(form, d, saved) {
     '">WhatsApp</a> · <a href="' + saved.link + '">Open this row</a></p></div>';
 
   MailApp.sendEmail({
-    to: CONFIG.NOTIFY_EMAILS.join(","),
+    to: recipients_(),
     replyTo: d.email,
     name: CONFIG.COMPANY_NAME + " Website",
     subject: "[" + CONFIG.COMPANY_NAME + "] NEW " + form.label + " " + saved.id + ": " + (d.company || d.name) + " (" + d.name + ")",
