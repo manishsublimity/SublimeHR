@@ -22,9 +22,8 @@
 var CONFIG = {
   // The team that gets every instant email and the digest.
   NOTIFY_EMAILS: ["sales@sublimitysoft.com", "tanzeem@sublimitysoft.com"],
-  // TESTING ONLY: extra inbox that receives the same mails while the forms are being tested.
-  // The owner will say when to remove it: delete the address (keep the brackets: []) and redeploy.
-  TESTING_EMAILS: ["manish.sublimitysoft@gmail.com"],
+  // Optional extra inbox that receives the same mails (for example while testing). Empty = team only.
+  TESTING_EMAILS: [],
   SEND_CONFIRMATION_TO_LEAD: true,   // auto-reply to the person who submitted
   DIGEST_HOURS: [9, 17],             // hours of the day (24h, spreadsheet time zone) for the unread reminder
   DIGEST_WHEN_NOTHING_UNREAD: false, // true = also send a short "all clear" mail
