@@ -848,3 +848,13 @@ body .footer__bar nav a:hover, body .foot2__bar nav a:hover { background: none !
 @media (min-width: 1101px) {
   main > section.frows, main > section.frep { max-width: 1480px; margin-left: auto; margin-right: auto; padding-left: var(--gut); padding-right: var(--gut); }
 }
+
+/* ================= final audit fixes ================= */
+/* FAQ chat: the grid track no longer grows to the widest child, so the chat fits a 320px phone */
+.chat--inline { grid-template-columns: minmax(0, 1fr); }
+.chat--inline > *, .chat--inline .chat__win, .chat--inline .chat__foot, .chat__foot input { min-width: 0; }
+/* the lamp's shade and bulb are small drawings: their touch area is made 44px without changing how they look */
+.lamp__shade::after { content: ""; position: absolute; inset: -6px -4px -6px; }
+.lamp__bulb::after { content: ""; position: absolute; inset: -17px -15px -17px; }
+.container > .rv, .container > .chat { min-width: 0; max-width: 100%; }
+@media (max-width: 359px) { .w__top { flex-wrap: wrap; row-gap: 6px; } .w__top .chip { margin-left: auto; } }
