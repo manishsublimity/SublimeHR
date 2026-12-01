@@ -574,6 +574,8 @@
   };
   gMenu.addEventListener("click", function (e) { var b = e.target.closest("[data-show]"); if (!b || gBusy) return; menu(false); gBusy = true; var f = shows[b.getAttribute("data-show")]; if (f) f().catch(function () { gBusy = false; gHome(); }); });
 
-  setIndustry(0, false); setPane(0, false);
+  /* coming back to the home page continues with the industry the visitor last saw (it then rotates on to the next one) instead of starting again at the first */
+  var startAt = 0; try { var lastKey = localStorage.getItem("shr-world"); for (var q = 0; q < inds.length; q++) if (inds[q].key === lastKey) startAt = q; } catch (e) {}
+  setIndustry(startAt, false); setPane(0, false);
   say(coreSay, "Touch a need and I'll tell you more.", 5000);
 })();

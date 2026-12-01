@@ -449,6 +449,7 @@ export function home2(path = "/") {
 <script>try{if(localStorage.getItem("shr-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body class="lo" data-w="${industries[0].key}" data-clk="15" data-ft="3">
+<script>try{var w=localStorage.getItem("shr-world");if(w)document.body.setAttribute("data-w",w)}catch(e){}</script>
 <script type="application/json" id="lo-data">${JSON.stringify({ industries, people: people.map((p) => p.n), icons: iconSet, faq }).replace(/</g, "\\u003c")}</script>
 <div class="fx" aria-hidden="true" data-fx></div>
 

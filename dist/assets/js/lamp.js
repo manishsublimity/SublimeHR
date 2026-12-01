@@ -1,3 +1,5 @@
+/* any address other than the real site (staging, preview, localhost) asks search engines not to index it */
+(function () { var h = location.hostname; if (h === "sublimehr.com" || h === "www.sublimehr.com") return; var m = document.querySelector('meta[name="robots"]') || document.head.appendChild(document.createElement("meta")); m.setAttribute("name", "robots"); m.setAttribute("content", "noindex, nofollow"); })();
 /* The day and night lamp: pull the chain for night, pull the lamp down and watch it jump back, tickle its face, change or remove the bulb. */
 (function () {
   "use strict";

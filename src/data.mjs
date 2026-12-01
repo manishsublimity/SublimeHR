@@ -13,7 +13,7 @@ export const site = {
     encodeURIComponent("Hi SublimeHR, I'd like to know more about your workforce management platform."),
   // Contact form backend: paste your Google Apps Script web-app URL here (see backend/README.md).
   // Leave empty to fall back to WhatsApp hand-off.
-  formEndpoint: "",
+  formEndpoint: "https://script.google.com/macros/s/AKfycbyXO9oDTRwH46CdIjpbqpVo-r-ZKRbZSyYzHUZTtqidSEf8_3-hM3QdTITuslqHk3VAnA/exec",
   logo: "/assets/img/sublimehr-logo.png",
   ogImage: "/assets/img/og-image.png"
 };

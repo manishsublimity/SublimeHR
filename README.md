@@ -31,13 +31,13 @@ Home, Features, 10 module pages (`/software/<slug>/`), Industries, Pricing, Inte
 | `static/assets/js/` | `home2.js` (home), `mod2.js` + `mod11.js` (module pages), `main.js` + `live.js` + `form.js` (FAQ, forms, legal pages), `navburger.js` + `mobilefix.js` (burger menu, bottom bar, sound switch), `aboutfx.js`, `lamp.js` |
 | `static/assets/img/` | Logo and share image |
 | `design-system/` | `MASTER.md` (tokens and rules) and `components.md` (component registry) |
-| `backend/` | Google Apps Script that can receive the form submissions |
+| `backend/` | Google Apps Script for the three forms: Sheet with a tab per form, instant emails, unread digest. Setup in `backend/README.md` |
 
 ## How it behaves
 
 - **Phone and tablet (up to 1080px):** burger menu with a sound switch inside, a bottom bar with a notch and round badge that moves to the active tab, no floating sound or back-to-top buttons.
 - **Page changes:** cross-document view transitions (supported browsers); the header, bottom bar and Subi stay in place.
-- **Forms:** validated in the browser. Without a `data-endpoint` they open WhatsApp with the details; with an endpoint they post JSON to it.
+- **Forms:** validated in the browser. With `formEndpoint` set in `src/data.mjs` they post JSON to the Apps Script (Sheet, email to the team, unread alerts); while it is empty they open WhatsApp with the details.
 - **Motion:** `prefers-reduced-motion` is respected.
 
 ## Working rules

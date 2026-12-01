@@ -40,7 +40,7 @@
     payload.phone = (payload.cc || "") + " " + (payload.phone || ""); delete payload.cc;
     if (payload.slot) { payload.demo_date = (payload.demo_date || "Any day") + " (" + payload.slot + ")"; delete payload.slot; }
     if (payload.topic) payload.message = "[" + payload.topic + "] " + (payload.message || "");
-    payload.page = location.pathname + location.search; payload.referrer = document.referrer || "";
+    payload.page = location.host + location.pathname + location.search; payload.referrer = document.referrer || "";
     ["utm_source", "utm_medium", "utm_campaign"].forEach(function (k) { var v = params.get(k); if (v) payload[k] = v; });
     var btn = $('button[type="submit"]', form), lbl = $("[data-submit-label]", form), orig = lbl.textContent, errBox = $("#form-error"), card = form.closest(".cf-card");
     btn.disabled = true; btn.setAttribute("aria-busy", "true"); lbl.textContent = "Sending…";

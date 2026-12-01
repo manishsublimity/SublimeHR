@@ -1,49 +1,75 @@
-# Contact form backend: Google Sheets + email
+# Website forms: Google Sheets, email and phone alerts
 
-The backend is a free Google Apps Script web app. It needs no server and works on any static host. For every enquiry it:
+The three website forms (**Book a demo**, **Get a quote**, **Contact**) send their data to a free Google Apps Script web app. It needs no server and works on any static host. The data lands in **one Google Sheet with three separate tabs**, and you are told about every new lead and about leads you have not looked at yet.
 
-- saves a row to a **Google Sheet** called "Leads"
-- **emails your sales team** with the lead's details, and sets reply-to to the lead
-- sends the lead a **confirmation email**
-- blocks spam with a honeypot field, server-side validation and a limit of 5 submissions per email per hour
+## What happens to every enquiry
+
+1. The script checks the data (name, email, phone; company too for demo and quote) and blocks spam: a hidden honeypot field, server-side checks and a limit of 5 submissions per email per hour.
+2. It adds a row to the matching tab (`Book a demo`, `Get a quote` or `Contact`) with a **Lead ID** (BD-0001, GQ-0001, CT-0001) and **Status = New**. New rows are highlighted yellow.
+3. It emails everyone in `NOTIFY_EMAILS` straight away (reply-to is the lead, so you can just press Reply). Optionally it pings Telegram too.
+4. It sends the lead a short confirmation email.
+5. At **9:00 and 17:00** it emails a digest: how many leads are unread and which ones, with a link to each row.
+
+A lead is **unread while its Status is "New"**. Change the Status (Read, In progress, Won, Lost, Spam) and it counts as read; the sheet stamps "Handled at" by itself.
+
+## The sheet
+
+| Tab | What it holds |
+|---|---|
+| `Summary` | Live counts per form: total, unread, read, in progress, last received |
+| `Book a demo` | Name, company, email, phone, industry, team size, preferred date and time, modules to see, notes |
+| `Get a quote` | Name, company, email, phone, industry, team size, plan, modules needed, customization, notes |
+| `Contact` | Name, email, phone, company, topic, message |
+
+Every tab also has Lead ID, Received, Status (dropdown), Page, Source (utm values and referrer), Handled at and Internal notes. Rows are coloured by Status: yellow = New, blue = In progress, green = Won, grey = Lost or Spam.
 
 ## Setup (about 10 minutes)
 
-1. Open [sheets.new](https://sheets.new) while signed in to the Google account that should own the leads. Name the sheet **SublimeHR Leads**.
-2. In the sheet, go to **Extensions → Apps Script**.
-3. Delete the starter code. Paste the full contents of [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
-4. At the top, change `NOTIFY_EMAILS: "sales@example.com"` to your real inbox. You can list several addresses, separated by commas.
-5. Click **Save**. Select the `setup` function in the toolbar and click **Run**. Approve the permissions when asked: Google will say the app is "unverified" because it's your own script. Click **Advanced → Go to project**. This step also creates the "Leads" header row.
-6. Go to **Deploy → New deployment → Select type: Web app** and set:
-   - *Execute as:* **Me**
-   - *Who has access:* **Anyone**
-   Then click **Deploy** and copy the **Web app URL**. It ends in `/exec`.
-7. Paste that URL into `src/data.mjs`:
+1. Open [sheets.new](https://sheets.new) signed in to the Google account that should own the leads. Name the file **SublimeHR Leads**.
+2. **Extensions → Apps Script**. Delete the starter code and paste all of [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
+3. At the top, `NOTIFY_EMAILS` already lists the team (`sales@sublimitysoft.com`, `tanzeem@sublimitysoft.com`). `TESTING_EMAILS` is an optional extra inbox for the same mails (empty now).
+4. Click **Save**, choose the `setup` function in the toolbar and **Run**. Approve the permissions (Google says "unverified" because it is your own script: **Advanced → Go to project**). This creates the three tabs, the Summary tab and the 9:00 / 17:00 digest.
+5. Choose `testAllForms` and **Run**. Three test rows (Status "Spam", so they do not count as unread) are added and three test emails arrive. If they do, the script works.
+6. **Deploy → New deployment → Web app**. *Execute as:* **Me**. *Who has access:* **Anyone**. Deploy and copy the **Web app URL** (ends in `/exec`). Opening it in a browser must show `{"ok":true,"service":"SublimeHR leads endpoint"}`.
+7. Paste the URL into `src/data.mjs` (already done for the live deployment):
    ```js
    formEndpoint: "https://script.google.com/macros/s/XXXX/exec",
    ```
-8. Rebuild and upload `dist/`:
-   ```bash
-   node build.mjs
-   ```
+8. `node build.mjs`, commit, push, deploy `dist/`.
+9. Fill in each of the three live forms once and check that the row and the email arrive.
 
-To check that the deployment works, open the `/exec` URL in a browser. It should show `{"ok":true,"service":"SublimeHR leads endpoint"}`.
+After editing `Code.gs` later: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The URL stays the same.
 
-## Updating the script later
+## Getting alerts on the phone
 
-After you edit `Code.gs`, go to **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The URL stays the same.
+- **Instant:** the notification email has the subject `[SublimeHR] NEW Book a demo BD-0007: ...`. In the Gmail app turn notifications on for your account. For a louder alert, make a Gmail filter: *Has the words* `[SublimeHR] NEW` → *Star it* and *Always mark it as important*, then allow notifications for "High priority only".
+- **Reminder:** the 9:00 and 17:00 digest says "3 unread leads waiting (5 read)" and lists the unread ones. Change the times with `DIGEST_HOURS` and run `setup` again.
+- **Sheets app:** in the sheet choose **Tools → Notification settings → Notify when: Any changes are made**. The Google Sheets phone app then notifies you too.
+- **Telegram (optional, free, very reliable):** in Telegram open `@BotFather`, send `/newbot`, copy the token. Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the `chat` → `id`. Put both in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` at the top of `Code.gs`. New leads and the digest then also arrive as Telegram messages.
+
+## Which database?
+
+**Google Sheets is the right choice for this site.** It is free, you can read it on your phone, filter it, share it with Tanzim, and it keeps a version history (File → Version history) so nothing is lost by accident. A sheet comfortably holds many thousands of leads.
+
+Move to a real database only if one of these becomes true: more than about 5,000 leads a year, several people editing at the same time all day, automatic follow-up emails, or a need to connect leads to a CRM. Then use **Airtable** (spreadsheet-like, no code) or **Supabase** (a proper Postgres database) and a Zapier / Make step. The website would not change: only the script behind `formEndpoint`.
+
+Keep a backup: once a month use **File → Download → CSV** for each tab, or **File → Make a copy**.
 
 ## Behaviour on the website
 
 | Situation | What the visitor sees |
 |---|---|
-| `formEndpoint` is set and the request succeeds | A success message. The sheet row and both emails are created. |
+| `formEndpoint` is set and the request succeeds | A success message. The row and the emails are created. |
 | The server rejects the data | An error message with a "Send it on WhatsApp instead" link |
 | Network error | The same message with the WhatsApp fallback |
-| `formEndpoint` is empty | WhatsApp opens with the details filled in (the previous behaviour) |
+| `formEndpoint` is empty | WhatsApp opens with the details filled in |
 
-Each row also records the page, the referrer and any `utm_source`, `utm_medium`, `utm_campaign` or `plan` values from the URL. A **Status** column starts at "New" so your team can track follow-up.
+A lead is saved to the sheet first; if an email fails afterwards the lead is still safe in the sheet.
 
 ## Limits
 
-Gmail accounts can send about 100 emails per day from Apps Script. Google Workspace accounts can send about 1,500. Each lead uses 2 emails (team notification and confirmation). To halve that, set `SEND_CONFIRMATION_TO_LEAD: false`.
+A normal Gmail account can send about 100 emails a day from Apps Script, a Google Workspace account about 1,500. Each lead uses 2 emails (team and confirmation) plus the digests. To halve it, set `SEND_CONFIRMATION_TO_LEAD: false`.
+
+## Privacy
+
+The sheet holds personal data (names, emails, phone numbers). Share it only with people who need it, and use *Anyone with the link* sharing only if you must.
