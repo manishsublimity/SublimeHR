@@ -70,7 +70,7 @@ r.get("/overview", wrap(async (req, res) => {
   ]);
   const seoMap = Object.fromEntries(seoDocs.map((s) => [s._id, s]));
   const seoScore = pages.map((p) => { const s = seoMap[p._id] || {}; return seoCheck(s.title || p.title, s.description || p.description).level; });
-  res.json({ ok: true, days, byDay, byForm, byStatus, total, inPeriod, inPrev, edited, fields, seo: { good: seoScore.filter((l) => l === "good").length, ok: seoScore.filter((l) => l === "ok").length, bad: seoScore.filter((l) => l === "bad").length, pages: pages.length }, recent, latest, build: buildStatus(), media: await col("media.files").countDocuments() });
+  res.json({ ok: true, days, byDay, byForm, byStatus, total, inPeriod, inPrev, edited, fields, seo: { good: seoScore.filter((l) => l === "good").length, ok: seoScore.filter((l) => l === "ok").length, bad: seoScore.filter((l) => l === "bad").length, pages: pages.length }, recent, latest, build: buildStatus(), media: await col("media.files").countDocuments(), drafts: await col("drafts").find().project({ name: 1, at: 1, by: 1 }).toArray() });
 }));
 
 // ---------------- content: list of everything editable ----------------
@@ -139,6 +139,13 @@ r.get("/revisions/:ref", wrap(async (req, res) => {
 r.post("/revisions/:id/restore", wrap(async (req, res) => {
   const rev = await col("revisions").findOne({ _id: new ObjectId(req.params.id) });
   if (!rev) return res.status(404).json({ ok: false, error: "That version is gone." });
+  if (rev.ref.startsWith("s:")) {
+    const p = rev.ref.slice(2), now = await col("seo").findOne({ _id: p });
+    if (now) await keepRevision(rev.ref, now, now.updatedBy || "code");
+    await col("seo").updateOne({ _id: p }, { $set: { ...cleanSeo(rev.value), updatedAt: new Date(), updatedBy: by(req) } }, { upsert: true });
+    await log(req, "restored earlier Google settings", p);
+    return publish(res);
+  }
   const d = await col("content").findOne({ _id: rev.ref });
   await keepRevision(rev.ref, d.value, d.updatedBy || "code");
   await col("content").updateOne({ _id: rev.ref }, { $set: { value: rev.value, edited: JSON.stringify(rev.value) !== JSON.stringify(d.default), updatedAt: new Date(), updatedBy: by(req) } });
@@ -178,15 +185,173 @@ r.get("/seo", wrap(async (req, res) => {
   rows.forEach((x) => { if (seen[x.live.title] > 1) { x.check.tips.push("Another page has the same title."); x.check.level = "bad"; } });
   res.json({ ok: true, pages: rows });
 }));
+// every SEO field a page can have; empty means "use the page's own"
+const SEO_TEXT = { title: 120, description: 320, focus: 80, ogTitle: 120, ogDescription: 320, ogImage: 300, twTitle: 120, twDescription: 320, twImage: 300, keywords: 300, canonical: 300 };
+const SEO_FLAGS = ["noindex", "nofollow", "nosnippet", "noimageindex", "noarchive", "nopreview"];
+function cleanSeo(b = {}) {
+  const doc = {};
+  for (const [k, n] of Object.entries(SEO_TEXT)) doc[k] = String(b[k] || "").trim().slice(0, n);
+  for (const k of SEO_FLAGS) doc[k] = !!b[k];
+  return doc;
+}
+async function saveSeo(p, body, req) {
+  if (!(await col("pages").findOne({ _id: p }))) throw Object.assign(new Error("Unknown page"), { status: 404 });
+  const old = await col("seo").findOne({ _id: p });
+  if (old) await keepRevision("s:" + p, old, old.updatedBy || "code");
+  await col("seo").updateOne({ _id: p }, { $set: { ...cleanSeo(body), updatedAt: new Date(), updatedBy: by(req) } }, { upsert: true });
+}
 r.put("/seo", wrap(async (req, res) => {
   const p = String(req.body.path || "");
-  if (!(await col("pages").findOne({ _id: p }))) return res.status(404).json({ ok: false, error: "Unknown page" });
-  const clean = (v, n) => String(v || "").trim().slice(0, n);
-  const doc = { title: clean(req.body.title, 120), description: clean(req.body.description, 320), noindex: !!req.body.noindex, ogImage: clean(req.body.ogImage, 300), canonical: clean(req.body.canonical, 300), focus: clean(req.body.focus, 80), updatedAt: new Date(), updatedBy: by(req) };
-  await col("seo").updateOne({ _id: p }, { $set: doc }, { upsert: true });
+  try { await saveSeo(p, req.body, req); } catch (e) { return res.status(e.status || 400).json({ ok: false, error: e.message }); }
   await log(req, "changed Google settings", p);
   await publish(res);
 }));
+
+// ---------------- page bundles: everything one editor screen shows, with drafts ----------------
+const list = (v) => (Array.isArray(v) ? v : []).map(String).slice(0, 400);
+// draft fields are kept as [name, value] pairs: names such as "404.eyebrow" hold dots, which MongoDB would read as nested paths
+const pairs = (x) => (Array.isArray(x) ? Object.fromEntries(x) : {});
+// a path picks one item inside a block: "slug" keys of an object, or {slug: "payroll"} for the list item with that slug
+const BAD_KEY = /^(__proto__|constructor|prototype)$|^\$/;
+function cleanPath(p) {
+  if (!Array.isArray(p) || p.length > 6) return null;
+  const out = [];
+  for (const x of p) {
+    if (typeof x === "string" || typeof x === "number") { if (BAD_KEY.test(String(x))) return null; out.push(x); }
+    else if (x && typeof x === "object" && Object.keys(x).length === 1) { const [k, v] = Object.entries(x)[0]; if (BAD_KEY.test(k) || typeof v !== "string") return null; out.push({ [k]: v }); }
+    else return null;
+  }
+  return out.length ? out : null;
+}
+function getAt(v, path) { for (const p of path) v = typeof p === "object" ? (Array.isArray(v) ? v.find((x) => x && x[Object.keys(p)[0]] === Object.values(p)[0]) : undefined) : v?.[p]; return v; }
+function setAt(root, path, value) {
+  let v = root;
+  path.forEach((p, i) => {
+    const last = i === path.length - 1;
+    if (typeof p === "object") { const [k, want] = Object.entries(p)[0]; const j = Array.isArray(v) ? v.findIndex((x) => x && x[k] === want) : -1; if (j < 0) throw Object.assign(new Error("That item is no longer on the list."), { status: 409 }); if (last) v[j] = value; else v = v[j]; }
+    else if (last) v[p] = value; else v = v[p];
+    if (!last && (v == null || typeof v !== "object")) throw Object.assign(new Error("That item is no longer on the list."), { status: 409 });
+  });
+  return root;
+}
+const partId = (k, p) => k + " " + JSON.stringify(p);
+function cleanParts(x) {
+  return (Array.isArray(x) ? x : []).slice(0, 60).map((p) => ({ key: String(p?.key || ""), path: cleanPath(p?.path), value: p?.value })).filter((p) => p.key && p.path);
+}
+async function seoRow(p) {
+  const page = await col("pages").findOne({ _id: p });
+  if (!page) return null;
+  const s = (await col("seo").findOne({ _id: p })) || {};
+  const row = { path: p, defaults: { title: page.title, description: page.description } };
+  for (const k of Object.keys(SEO_TEXT)) row[k] = s[k] || "";
+  for (const k of SEO_FLAGS) row[k] = !!s[k];
+  return row;
+}
+r.post("/bundle/load", wrap(async (req, res) => {
+  const page = String(req.body.page || ""), tk = list(req.body.texts), bk = list(req.body.blocks), sp = req.body.seo ? String(req.body.seo) : "";
+  const ids = [...tk.map((k) => "t:" + k), ...bk.map((k) => "c:" + k)];
+  const [docs, draft] = await Promise.all([col("content").find({ _id: { $in: ids } }).toArray(), col("drafts").findOne({ _id: page })]);
+  const dT = pairs(draft?.texts), dB = pairs(draft?.blocks);
+  const texts = {}, blocks = {};
+  for (const d of docs) {
+    const x = { value: d.value, default: d.default, edited: !!d.edited, updatedAt: d.updatedAt, updatedBy: d.updatedBy };
+    if (d.type === "text") { Object.assign(x, { plain: !!d.meta?.plain, vars: d.meta?.vars || [] }); if (d.key in dT) { x.live = x.value; x.value = dT[d.key]; x.drafted = true; } texts[d.key] = x; }
+    else { x.meta = d.meta || {}; if (d.key in dB) { x.live = x.value; x.value = dB[d.key]; x.drafted = true; } blocks[d.key] = x; }
+  }
+  for (const p of cleanParts(draft?.parts)) {
+    const x = blocks[p.key]; if (!x) continue;
+    try { const v = setAt(JSON.parse(JSON.stringify(x.value)), p.path, p.value); if (!x.drafted) x.live = x.value; x.value = v; x.drafted = true; } catch { /* the item is gone */ }
+  }
+  let seo = sp ? await seoRow(sp) : null;
+  if (seo && draft?.seo) seo = { ...seo, ...draft.seo, drafted: true };
+  res.json({ ok: true, texts, blocks, seo, draft: draft ? { at: draft.at, by: draft.by } : null });
+}));
+r.put("/bundle", wrap(async (req, res) => {
+  const page = String(req.body.page || "").slice(0, 120), mode = req.body.mode === "draft" ? "draft" : "publish";
+  if (!page) return res.status(400).json({ ok: false, error: "Which page?" });
+  const inT = req.body.texts || {}, inB = req.body.blocks || {}, inS = req.body.seo || null;
+  if (mode === "draft") {
+    const old = (await col("drafts").findOne({ _id: page })) || {};
+    const t = pairs(old.texts), b = pairs(old.blocks);
+    for (const [k, v] of Object.entries(inT)) if (typeof v === "string") t[k] = v;
+    for (const [k, v] of Object.entries(inB)) if (v !== undefined) b[k] = v;
+    const parts = new Map(cleanParts(old.parts).map((p) => [partId(p.key, p.path), p]));
+    for (const p of cleanParts(req.body.parts)) parts.set(partId(p.key, p.path), p);
+    const set = { at: new Date(), by: by(req), name: String(req.body.name || page).slice(0, 120), texts: Object.entries(t), blocks: Object.entries(b), parts: [...parts.values()] };
+    if (inS) set.seo = { path: String(inS.path || ""), ...cleanSeo(inS) };
+    await col("drafts").updateOne({ _id: page }, { $set: set }, { upsert: true });
+    await log(req, "saved a draft of", set.name);
+    return res.json({ ok: true, draft: true });
+  }
+  // publish: the stored draft first, then what came with this request
+  const draft = (await col("drafts").findOne({ _id: page })) || {};
+  const texts = { ...pairs(draft.texts), ...inT }, blocks = { ...pairs(draft.blocks), ...inB }, seo = inS || draft.seo || null;
+  const partMap = new Map([...cleanParts(draft.parts), ...cleanParts(req.body.parts)].map((p) => [partId(p.key, p.path), p]));
+  for (const p of partMap.values()) {
+    if (!(p.key in blocks)) { const d = await col("content").findOne({ _id: "c:" + p.key }); if (!d) continue; blocks[p.key] = JSON.parse(JSON.stringify(d.value)); }
+    try { blocks[p.key] = setAt(blocks[p.key], p.path, p.value); } catch (e) { return res.status(e.status || 400).json({ ok: false, error: e.message }); }
+  }
+  let n = 0;
+  for (const [key, value] of Object.entries(texts)) {
+    const _id = "t:" + key, d = await col("content").findOne({ _id });
+    if (!d || typeof value !== "string" || value === d.value) continue;
+    await keepRevision(_id, d.value, d.updatedBy || "code");
+    await col("content").updateOne({ _id }, { $set: { value, edited: value !== d.default, updatedAt: new Date(), updatedBy: by(req) } });
+    n++;
+  }
+  for (const [key, value] of Object.entries(blocks)) {
+    const _id = "c:" + key, d = await col("content").findOne({ _id });
+    if (!d || value === undefined || JSON.stringify(value) === JSON.stringify(d.value)) continue;
+    if (Array.isArray(d.default) !== Array.isArray(value)) return res.status(400).json({ ok: false, error: `"${d.meta?.label || key}" expects a ${Array.isArray(d.default) ? "list" : "set of fields"}.` });
+    await keepRevision(_id, d.value, d.updatedBy || "code");
+    await col("content").updateOne({ _id }, { $set: { value, edited: JSON.stringify(value) !== JSON.stringify(d.default), updatedAt: new Date(), updatedBy: by(req) } });
+    n++;
+  }
+  if (seo?.path) {
+    const before = await seoRow(seo.path);
+    const changed = before && Object.keys(cleanSeo(seo)).some((k) => cleanSeo(seo)[k] !== before[k]);
+    if (changed) { try { await saveSeo(seo.path, seo, req); n++; } catch (e) { return res.status(e.status || 400).json({ ok: false, error: e.message }); } }
+  }
+  await col("drafts").deleteOne({ _id: page });
+  if (!n) return res.json({ ok: true, changed: 0 });
+  await log(req, "published", String(req.body.name || page), `${n} change${n > 1 ? "s" : ""}`);
+  await publish(res, { changed: n });
+}));
+r.post("/bundle/discard", wrap(async (req, res) => {
+  await col("drafts").deleteOne({ _id: String(req.body.page || "") });
+  await log(req, "threw away the draft of", String(req.body.name || req.body.page || ""));
+  res.json({ ok: true });
+}));
+r.post("/bundle/reset", wrap(async (req, res) => {
+  const ids = [...list(req.body.texts).map((k) => "t:" + k), ...list(req.body.blocks).map((k) => "c:" + k)];
+  let n = 0;
+  for (const d of await col("content").find({ _id: { $in: ids }, edited: true }).toArray()) {
+    await keepRevision(d._id, d.value, d.updatedBy || "code");
+    await col("content").updateOne({ _id: d._id }, { $set: { value: d.default, edited: false, updatedAt: new Date(), updatedBy: by(req) } });
+    n++;
+  }
+  for (const p of cleanParts(req.body.parts)) {
+    const d = await col("content").findOne({ _id: "c:" + p.key }); if (!d) continue;
+    const orig = getAt(d.default, p.path); if (orig === undefined) continue;
+    let v; try { v = setAt(JSON.parse(JSON.stringify(d.value)), p.path, JSON.parse(JSON.stringify(orig))); } catch { continue; }
+    if (JSON.stringify(v) === JSON.stringify(d.value)) continue;
+    await keepRevision(d._id, d.value, d.updatedBy || "code");
+    await col("content").updateOne({ _id: d._id }, { $set: { value: v, edited: JSON.stringify(v) !== JSON.stringify(d.default), updatedAt: new Date(), updatedBy: by(req) } });
+    n++;
+  }
+  if (req.body.seo) { const s = await col("seo").findOne({ _id: String(req.body.seo) }); if (s) { await keepRevision("s:" + s._id, s, s.updatedBy || "code"); await col("seo").deleteOne({ _id: s._id }); n++; } }
+  await col("drafts").deleteOne({ _id: String(req.body.page || "") });
+  await log(req, "put back the original of", String(req.body.name || req.body.page || ""), `${n} field${n === 1 ? "" : "s"}`);
+  if (!n) return res.json({ ok: true, changed: 0 });
+  await publish(res, { changed: n });
+}));
+// the latest saved versions of every field of one page
+r.post("/bundle/history", wrap(async (req, res) => {
+  const refs = [...list(req.body.texts).map((k) => "t:" + k), ...list(req.body.blocks).map((k) => "c:" + k), ...(req.body.seo ? ["s:" + req.body.seo] : [])];
+  const revs = await col("revisions").find({ ref: { $in: refs } }).sort({ at: -1 }).limit(60).toArray();
+  res.json({ ok: true, revisions: revs });
+}));
+r.get("/drafts", wrap(async (req, res) => res.json({ ok: true, drafts: (await col("drafts").find().project({ name: 1, at: 1, by: 1 }).toArray()) })));
 
 // ---------------- settings: Google codes and redirects ----------------
 r.get("/settings", wrap(async (req, res) => {

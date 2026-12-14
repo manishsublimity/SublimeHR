@@ -46,13 +46,46 @@ export function ta(key, def) {
 export function seo(path, title, description) {
   if (!reg.pages[path]) reg.pages[path] = { path, title, description };
   const o = state.seo[path] || {};
-  return {
+  const S = {
     title: o.title || title,
     description: o.description || description,
     noindex: !!o.noindex,
     ogImage: o.ogImage || "",
-    canonical: o.canonical || ""
+    canonical: o.canonical || "",
+    // robots: the page's own value unless a rule was set in the panel
+    robots(def) {
+      if (!o.nofollow && !o.nosnippet && !o.noimageindex && !o.noarchive) return def;
+      // a page that is noindex by itself (404, previews) stays noindex whatever the panel says
+      const hide = S.noindex || /\bnoindex\b/.test(def), nofollow = o.nofollow || /\bnofollow\b/.test(def);
+      const r = [hide ? "noindex" : "index", nofollow ? "nofollow" : "follow"];
+      if (o.nosnippet) r.push("nosnippet"); if (o.noimageindex) r.push("noimageindex"); if (o.noarchive) r.push("noarchive");
+      if (!hide && !o.nosnippet) r.push("max-image-preview:large", "max-snippet:-1");
+      return r.join(", ");
+    },
+    // share cards for Facebook, WhatsApp, LinkedIn and X; empty when "no preview" is ticked
+    social({ url, image, title: t0 = S.title, description: d0 = S.description, esc: e0 }) {
+      if (o.nopreview) return "";
+      const e = e0 || ((s) => String(s).replace(/&(?!amp;|quot;|lt;|gt;|#\d+;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+      // a picture from the panel is stored as /uploads/name.png; share cards need the full address
+      const full = (u) => (u && u.startsWith("/") ? new URL(url).origin + u : u);
+      const ot = o.ogTitle || t0, od = o.ogDescription || d0, oi = full(o.ogImage) || image;
+      return `<meta property="og:type" content="website">
+<meta property="og:site_name" content="SublimeHR">
+<meta property="og:title" content="${e(ot)}">
+<meta property="og:description" content="${e(od)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${oi}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${e(o.twTitle || ot)}">
+<meta name="twitter:description" content="${e(o.twDescription || od)}">
+<meta name="twitter:image" content="${full(o.twImage) || oi}">`;
+    },
+    keywords: o.keywords ? `\n<meta name="keywords" content="${escA(o.keywords)}">` : ""
   };
+  return S;
 }
 
 const escA = (s = "") => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");

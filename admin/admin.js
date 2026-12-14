@@ -1,4 +1,6 @@
 // SublimeHR admin panel: one small app, hash routes, talks to /admin/api. All user text goes in via textContent.
+// What each screen shows (pages, sections, field labels) comes from schema.js.
+import { PAGES, MENUS, SETTINGS, modulePage } from "./schema.js";
 const app = document.querySelector("[data-app]");
 const toastEl = document.querySelector("[data-toast]");
 const S = { me: null, icons: null, dirty: false };
@@ -54,33 +56,608 @@ const human = (k) => String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const strip = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ");
 
-/* which live page shows a group, for the preview */
-const PREVIEW = { "Home page": "/", "Module pages": "/software/payroll/", "Industries page": "/industries/", "Pricing page": "/pricing/", "Integrations page": "/integrations/", "Contact page": "/contact/", "About page": "/about/", "Custom development page": "/custom-development/", "FAQ page": "/faq/", "Book a demo page": "/book-demo/", "Get pricing page": "/get-pricing/", "Features page": "/features/", "Header & footer": "/", Forms: "/contact/", "Site settings": "/", "Privacy & terms": "/privacy/", "Page not found": "/404.html" };
-const GROUP_ICON = { "Home page": "home", "Site settings": "gear", Forms: "inbox", "Header & footer": "pages" };
-const GROUP_TEXT = {
-  "Home page": "Hero, industry stories, dashboard, demos, flip cards, roles, modules, numbers, Subi chat and closing band.",
-  "Module pages": "The ten software pages: names, taglines, problems, features, FAQs and the shared section headings.",
-  "Site settings": "Company name, phone, WhatsApp, logo, share picture and the form address.",
-  "Header & footer": "Menu labels, footer text, footer link columns and legal links.",
-  Forms: "Country codes, contact topics and the demo agenda.",
-  "Industries page": "The ten industry cards, the hero and the section headings.",
-  "Pricing page": "Plans, prices, the comparison table, the cost calculator and the closing band.",
-  "Integrations page": "Every integration, the hub, the hero and the closing band.",
-  "Contact page": "Hero, form labels and the other ways to reach the team.",
-  "About page": "Story, mission, vision, the essentials tiles and the reasons list.",
-  "Custom development page": "Areas you build, the process steps, the hero and the closing band.",
-  "FAQ page": "Every question and answer, and the ones shown on the home page.",
-  "Book a demo page": "Hero, form labels and what happens in the 30 minutes.",
-  "Get pricing page": "Hero, form labels and what the quote includes.",
-  "Features page": "The modules overview: hero, rows and the closing band.",
-  "Privacy & terms": "The privacy policy and the terms of use, section by section.",
-  "Page not found": "The text people see on a broken or old address."
-};
-const SECTION_NAMES = { hero: "Hero", head: "Browser tab", prod: "Dashboard section", rhythm: "Industry rhythm", movie: "Phone walkthrough", day: "One day timeline", lab: "Try it live", peek: "Flip cards", roles: "Role screens", mods: "Modules grid", why: "Why SublimeHR", score: "Numbers", ask: "Ask Subi", meet: "Closing band", subi: "Subi helper", sound: "Sound", letter: "Offer letter demo", ba: "Before and after", cap: "Capabilities", scen: "Where it shines", stack: "Industry cards", glance: "At a glance", cta: "Closing band", calc: "Cost calculator", table: "Comparison table", hub: "Integration hub", form: "Form", more: "More ways to reach us", story: "Our story", offer: "Essentials", mission: "Mission", vision: "Vision", areas: "Areas", process: "Process", explorer: "FAQ explorer", agenda: "Agenda", incl: "Included", rows: "Module rows", reports: "Reports", grid: "Modules grid" };
+
 
 function confirmLeave() { return !S.dirty || confirm("You have changes that are not saved. Leave without saving?"); }
 window.addEventListener("beforeunload", (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+
+Object.assign(ICONS, {
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  top: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg>',
+  bottom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15h18"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+});
+const PREVIEW = {};
+const SITE = "https://sublimehr.com";
+
+/* ---------------- screens: built from schema.js ---------------- */
+function screens() { return [...PAGES, ...MENUS, ...SETTINGS, ...(S.mods || []).map((m) => modulePage(m.slug, m.name, m.story))]; }
+const screenOf = (id) => screens().find((s) => s.id === id);
+const keysOf = (sc) => { const t = new Set(), b = new Set(); for (const tab of sc.tabs) for (const f of tab.fields) (f.t ? t : b).add(f.t || f.b); return { texts: [...t], blocks: [...b] }; };
+function placeOf(key, type) { for (const s of screens()) for (const t of s.tabs) for (const f of t.fields) if ((type === "text" ? f.t : f.b) === key) return { s, t }; return null; }
+const screenForPath = (p) => screens().find((s) => s.seo === p);
+const editHref = (s, tab) => `#/edit/${s.id}${tab ? "?tab=" + tab : ""}`;
+async function loadMods() {
+  if (S.mods) return;
+  const d = await api("/bundle/load", { method: "POST", body: { page: "-", blocks: ["modules", "modules.conf"] } });
+  const conf = d.blocks["modules.conf"]?.value || {};
+  S.mods = (d.blocks.modules?.value || []).map((m) => ({ slug: m.slug, name: m.name, story: !!conf[m.slug] }));
+}
+
+/* ---------------- shell ---------------- */
+const NAV = [
+  [null, [["#/", "home", "Dashboard"]]],
+  ["Content", [["#/pages", "pages", "Pages"], ["#/modules", "grid", "Software modules"], ["#/edit/faq", "help", "FAQs"], ["#/media", "photo", "Photos"]]],
+  ["Menus", [["#/edit/header", "top", "Header menu"], ["#/edit/footer", "bottom", "Footer menu"]]],
+  ["Inbox", [["#/enquiries", "inbox", "Enquiries"]]],
+  ["Settings", [["#/settings", "gear", "Site settings"], ["#/seo", "google", "Google & SEO"], ["#/redirects", "link", "Link redirection", true], ["#/users", "users", "Users", true], ["#/activity", "clock", "Activity log"]]]
+];
+function navCurrent() {
+  const p = location.hash.split("?")[0] || "#/";
+  const all = NAV.flatMap((g) => g[1].map((n) => n[0]));
+  if (all.includes(p)) return p;
+  if (/^#\/edit\/(module-|modshared)/.test(p)) return "#/modules";
+  if (/^#\/edit\/(company|forms|apidata)/.test(p) || p === "#/google-codes") return "#/settings";
+  if (p.startsWith("#/edit/")) return "#/pages";
+  if (p.startsWith("#/seo")) return "#/seo";
+  return (p.split("/").slice(0, 2).join("/")) || "#/";
+}
+let newCount = 0;
+function shell(title, crumb, acts, ...body) {
+  const cur = navCurrent();
+  const nav = h("nav", { class: "adm-nav", "aria-label": "Admin" },
+    NAV.map(([grp, items]) => {
+      const list = items.filter((n) => !n[3] || S.me.role === "admin");
+      return [grp ? h("p", { class: "adm-nav__lbl" }, grp) : null,
+        list.map(([href, ic, label]) => h("a", { href, "aria-current": cur === href ? "page" : null }, svg(ic), label, label === "Enquiries" && newCount ? h("em", {}, newCount) : null))];
+    }));
+  const shellEl = h("div", { class: "adm-shell" });
+  const brand = () => h("a", { class: "adm-brand", href: "#/" }, h("img", { src: "/assets/img/sublimehr-logo.png", alt: "" }), h("span", {}, "Sublime", h("b", {}, "HR"), h("small", {}, "Admin panel")));
+  shellEl.append(
+    h("aside", { class: "adm-rail" }, brand(), nav,
+      h("div", { class: "adm-rail__foot" },
+        h("div", { class: "adm-me" }, h("i", {}, (S.me.name || "?").slice(0, 2).toUpperCase()), h("span", {}, h("b", {}, S.me.name), h("small", {}, S.me.role === "admin" ? "Admin" : "Editor"))),
+        h("div", { class: "adm-rail__links" }, h("a", { href: "/", target: "_blank", rel: "noopener" }, "View website"), h("a", { href: "#/account" }, "My account"), h("button", { type: "button", onclick: async () => { await api("/logout", { method: "POST" }); S.me = null; renderLogin(); } }, "Sign out")))),
+    h("div", { class: "adm-body" },
+      h("div", { class: "adm-top" }, brand(), h("button", { type: "button", "aria-label": "Open the menu", onclick: () => shellEl.classList.toggle("is-menu") }, svg("menu"))),
+      h("main", { class: "adm-main", id: "main" },
+        h("header", { class: "adm-head" }, h("div", { class: "adm-head__t" }, crumb ? h("p", { class: "adm-crumb" }, crumb) : null, typeof title === "string" ? h("h1", { class: "adm-h1" }, title) : title), acts ? h("div", { class: "adm-head__acts" }, acts) : null),
+        ...body)));
+  shellEl.addEventListener("click", (e) => { if (e.target.closest(".adm-nav a")) shellEl.classList.remove("is-menu"); });
+  document.title = (typeof title === "string" ? title : title.textContent) + " | SublimeHR admin";
+  app.replaceChildren(shellEl);
+  window.scrollTo(0, 0);
+  return shellEl;
+}
+const crumbs = (...parts) => h("span", {}, parts.map((p, i) => [i ? " / " : "", Array.isArray(p) ? h("a", { href: p[1] }, p[0]) : p]));
+
+/* ---------------- dashboard ---------------- */
+async function viewDashboard() {
+  let days = +(sessionStorage.getItem("adm-days") || 30);
+  const box = h("div", { class: "adm-grid" });
+  shell(`Hello, ${S.me.name.split(" ")[0]}`, "Dashboard", h("a", { class: "adm-btn adm-btn--go", href: "#/pages" }, "Edit a page"), box);
+  async function load() {
+    const d = await api("/overview?days=" + days);
+    newCount = (d.byStatus.find((x) => x._id === "new") || {}).n || 0;
+    const change = d.inPrev ? Math.round(((d.inPeriod - d.inPrev) / d.inPrev) * 100) : null;
+    const seg = h("div", { class: "adm-seg", role: "group", "aria-label": "Period" }, [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, l]) => h("button", { type: "button", "aria-pressed": String(n === days), onclick: () => { days = n; sessionStorage.setItem("adm-days", n); load().catch(fail); } }, l)));
+    const map = Object.fromEntries(d.byDay.map((x) => [x._id, x.n]));
+    const bars = [], max = Math.max(1, ...d.byDay.map((x) => x.n));
+    for (let i = days - 1; i >= 0; i--) { const dt = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), n = map[dt] || 0; bars.push(h("i", { style: `height:${(n / max) * 100}%`, "data-n": n, title: `${dt}: ${n} enquir${n === 1 ? "y" : "ies"}` })); }
+    const drafts = d.drafts || [];
+    box.replaceChildren(
+      h("div", { class: "adm-grid adm-grid--4" },
+        h("div", { class: "adm-card adm-stat adm-stat--sun" }, h("b", {}, newCount), h("span", {}, "Unread enquiries"), h("small", {}, h("a", { href: "#/enquiries?status=new" }, "Open the inbox"))),
+        h("div", { class: "adm-card adm-stat" }, h("b", {}, d.inPeriod), h("span", {}, `Enquiries, last ${days === 365 ? "12 months" : days + " days"}`), h("small", { class: change == null ? "" : change >= 0 ? "adm-up" : "adm-down" }, change == null ? `${d.total} in all` : `${change >= 0 ? "+" : ""}${change}% on the period before`)),
+        h("div", { class: "adm-card adm-stat adm-stat--mint" }, h("b", {}, `${d.seo.good}/${d.seo.pages}`), h("span", {}, "Pages ready for Google"), h("small", {}, h("a", { href: "#/seo" }, d.seo.bad ? `${d.seo.bad} need attention` : "Open the Google check"))),
+        h("div", { class: "adm-card adm-stat adm-stat--lilac" }, h("b", {}, drafts.length), h("span", {}, "Drafts waiting"), h("small", {}, drafts.length ? "Not on the website yet" : "Everything saved is live"))),
+      h("div", { class: "adm-grid adm-grid--2" },
+        h("section", { class: "adm-card" }, h("div", { class: "adm-card__h" }, h("h2", { class: "adm-h2" }, "Enquiries over time"), seg),
+          d.inPeriod ? [
+            h("div", { class: "adm-chart", role: "img", "aria-label": `Enquiries per day, last ${days} days, ${d.inPeriod} in all` }, bars),
+            h("div", { class: "adm-chart__x" }, h("span", {}, new Date(Date.now() - (days - 1) * 864e5).toLocaleDateString(undefined, { day: "numeric", month: "short" })), h("span", {}, "Today")),
+            h("ul", { class: "adm-list" }, d.byForm.map((f) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, f._id)), h("span", { class: "adm-pill" }, f.n))))
+          ] : h("p", { class: "adm-empty" }, "No enquiries in this period yet. The chart fills in as forms come in.")),
+        h("section", { class: "adm-card" }, h("div", { class: "adm-card__h" }, h("h2", { class: "adm-h2" }, "Latest enquiries"), h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: "#/enquiries" }, "See all")),
+          h("ul", { class: "adm-list" }, d.latest.length ? d.latest.map((e) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, e.name + (e.company ? ", " + e.company : "")), h("small", {}, `${e.ref} · ${e.formName} · ${when(e.createdAt)}`)), h("span", { class: "adm-pill adm-pill--" + e.status }, human(e.status)))) : h("li", { class: "adm-empty" }, "Enquiries from the website forms show up here.")))),
+      h("div", { class: "adm-grid adm-grid--2" },
+        h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "Waiting to be published"),
+          h("ul", { class: "adm-list" }, drafts.length ? drafts.map((x) => { const sc = screenOf(x._id); return h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, x.name), h("small", {}, `Draft by ${x.by}, ${when(x.at)}`)), sc ? h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: editHref(sc) }, "Open") : null); }) : h("li", { class: "adm-empty" }, "No drafts. Use Save draft on any page to keep changes without publishing them."))),
+        h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "Latest changes"),
+          h("ul", { class: "adm-list" }, d.recent.length ? d.recent.map((a) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, `${a.by} ${a.action} ${a.target}`), h("small", {}, (a.detail ? a.detail + " · " : "") + when(a.at))))) : h("li", { class: "adm-empty" }, "Nothing changed yet. Edits show up here with who made them.")))),
+      h("section", { class: "adm-card" }, h("div", { class: "adm-card__h" }, h("h2", { class: "adm-h2" }, "Website"), h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: async (e) => { e.target.disabled = true; try { await api("/build", { method: "POST" }); toast("Website published again"); load(); } catch (x) { fail(x); } e.target.disabled = false; } }, "Publish the website again")),
+        h("ul", { class: "adm-list" },
+          h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, "Last published"), h("small", {}, d.build.last ? `${when(d.build.last.at)}, in ${d.build.last.ms} ms` : "Not since the server started")), h("span", { class: "adm-pill adm-pill--" + (d.build.last?.ok === false ? "bad" : "ok") }, d.build.last?.ok === false ? "Failed" : "Live")),
+          h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, "Fields changed in the panel"), h("small", {}, `of ${d.fields} editable fields`)), h("span", { class: "adm-pill" }, d.edited)),
+          h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, "Photos"), h("small", {}, `${d.media} uploaded`)), h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: "#/media" }, "Open")))));
+  }
+  await load();
+}
+
+/* ---------------- page lists ---------------- */
+function findBox() {
+  const q = h("input", { class: "adm-in", type: "search", placeholder: "Find any text on the website", "aria-label": "Find any text on the website" });
+  const hits = h("div", { hidden: true });
+  let timer;
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(async () => {
+    hits.hidden = q.value.trim().length < 2;
+    if (hits.hidden) return hits.replaceChildren();
+    const r = await api("/search?q=" + encodeURIComponent(q.value.trim()));
+    const rows = r.hits.map((x) => { const p = placeOf(x.key, x.type); return { x, p }; });
+    hits.replaceChildren(h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, rows.length ? `${rows.length} match${rows.length > 1 ? "es" : ""}` : "No match"),
+      h("ul", { class: "adm-list" }, rows.map(({ x, p }) => h("li", {}, h("a", { class: "adm-list__main", href: p ? editHref(p.s, p.t.id) : "#/block/" + encodeURIComponent(x.key) }, h("b", {}, p ? `${p.s.name} › ${p.t.name}` : x.label), h("small", {}, strip(x.snippet) || x.label)))))));
+  }, 250); });
+  return [h("div", { class: "adm-search" }, svg("google"), q), hits];
+}
+function pageTable(list, drafts) {
+  return h("div", { class: "adm-tscroll" }, h("table", { class: "adm-table adm-table--stack adm-ptable" },
+    h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Page"), h("th", {}, "What you change here"), h("th", {}, "Status"), h("th", {}, h("span", { class: "adm-vh" }, "Actions")))),
+    h("tbody", {}, list.map((s, i) => h("tr", {},
+      h("td", { class: "adm-ptable__n" }, i + 1),
+      h("td", { "data-k": "main" }, h("a", { class: "adm-ptable__name", href: editHref(s) }, s.name), h("small", { class: "adm-small" }, s.path)),
+      h("td", { class: "adm-ptable__what" }, s.what),
+      h("td", {}, drafts.has(s.id) ? h("span", { class: "adm-pill adm-pill--edited" }, "Draft waiting") : h("span", { class: "adm-pill adm-pill--ok" }, h("span", { class: "adm-dot adm-dot--good" }), "Live")),
+      h("td", { class: "adm-ptable__acts" }, h("a", { class: "adm-btn adm-btn--go adm-btn--sm", href: editHref(s) }, "Edit"), s.path ? h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: s.path, target: "_blank", rel: "noopener", "aria-label": "View " + s.name + " on the website" }, "View", svg("ext")) : null))))));
+}
+async function viewPages() {
+  const { drafts } = await api("/drafts");
+  shell("Pages", "Every page of the website", null, ...findBox(),
+    h("section", { class: "adm-card" }, h("p", { class: "adm-help" }, "Open a page to edit it section by section, in the order the sections appear on the website. Google and share settings are on the right of each page."),
+      pageTable(PAGES.filter((p) => p.id !== "modshared"), new Set(drafts.map((d) => d._id)))));
+}
+async function viewModules() {
+  const { drafts } = await api("/drafts");
+  const list = [screenOf("modshared"), ...S.mods.map((m) => screenOf("module-" + m.slug))];
+  shell("Software modules", "The ten module pages", null,
+    h("section", { class: "adm-card" }, h("p", { class: "adm-help" }, "Each module has its own page. The first row holds the headings every module page shares."),
+      pageTable(list, new Set(drafts.map((d) => d._id)))));
+}
+async function viewSettingsHub() {
+  const cards = [
+    ["#/edit/company", "gear", "Company details", "Name, phone, WhatsApp, logo, share picture and the Google Sheet form address."],
+    ["#/edit/forms", "inbox", "Forms", "Phone country codes, contact topics and the 30-minute demo plan."],
+    ["#/seo", "google", "Google & SEO", "How every page shows in Google, with what to improve."],
+    ["#/google-codes", "google", "Google codes & analytics", "Search Console, Bing, Google Analytics and extra head code.", true],
+    ["#/redirects", "link", "Link redirection", "Send an old address to a new one.", true],
+    ["#/edit/header", "top", "Header menu", "The words in the menu bar and its drop-downs."],
+    ["#/edit/footer", "bottom", "Footer menu", "The text under the logo, link columns and legal links."],
+    ["#/media", "photo", "Photos", "Upload pictures and copy their address."],
+    ["#/users", "users", "Users", "Who can sign in, and what they can change.", true],
+    ["#/activity", "clock", "Activity log", "Who changed what, latest first."],
+    ["#/edit/apidata", "grid", "Lists for apps", "Two lists no page shows; apps read them from /api."]
+  ].filter((c) => !c[4] || S.me.role === "admin");
+  shell("Site settings", "Everything that is not a page", null,
+    h("div", { class: "adm-pages" }, cards.map(([href, ic, t, p]) => h("a", { class: "adm-card adm-pg", href }, h("div", { class: "adm-pg__row" }, h("span", { class: "adm-pg__ic" }, svg(ic)), h("h2", { class: "adm-h3" }, t)), h("p", {}, p)))));
+}
+
+/* ---------------- the page editor: sections as tabs, Google panel on the right ---------------- */
+const SEO_TEXT_KEYS = ["title", "description", "focus", "ogTitle", "ogDescription", "ogImage", "twTitle", "twDescription", "twImage", "keywords", "canonical"];
+const SEO_FLAGS = ["noindex", "nofollow", "nosnippet", "noimageindex", "noarchive", "nopreview"];
+const seoPick = (s) => Object.fromEntries([...SEO_TEXT_KEYS.map((k) => [k, s[k] || ""]), ...SEO_FLAGS.map((k) => [k, !!s[k]])]);
+const pickPath = (v, path) => { for (const p of path || []) v = typeof p === "object" ? v.find((x) => x[Object.keys(p)[0]] === Object.values(p)[0]) : v?.[p]; return v; };
+let uid = 0;
+const nid = () => "x" + uid++;
+function fieldWrap(label, id, input, { help, acts, pill } = {}) {
+  return h("div", { class: "adm-field" },
+    label ? h("div", { class: "adm-field__top" }, id ? h("label", { for: id }, label) : h("span", { class: "adm-label" }, label), pill, acts ? h("span", { class: "adm-field__acts" }, acts) : null) : null,
+    input, help ? h("p", { class: "adm-help" }, help) : null);
+}
+
+async function viewEdit(id, tabId) {
+  const sc = screenOf(id);
+  if (!sc) return shell("Not found", crumbs(["Pages", "#/pages"]), null, h("p", { class: "adm-empty" }, "This page is not in the panel."));
+  if (!S.icons) S.icons = (await api("/icons")).icons;
+  const keys = keysOf(sc);
+  const data = await api("/bundle/load", { method: "POST", body: { page: sc.id, ...keys, seo: sc.seo || "" } });
+  const T = {}, B = {};
+  for (const k of keys.texts) if (data.texts[k]) T[k] = data.texts[k].value;
+  for (const k of keys.blocks) if (data.blocks[k]) B[k] = clone(data.blocks[k].value);
+  const seo = data.seo ? seoPick(data.seo) : null, seo0 = seo ? JSON.stringify(seo) : "";
+  const labels = {};
+  sc.tabs.forEach((t) => t.fields.forEach((f) => (labels[f.t ? "t:" + f.t : "c:" + f.b] = `${t.name} › ${f.label}`)));
+  if (sc.seo) labels["s:" + sc.seo] = "Google & sharing";
+
+  // ---- save state
+  const status = h("span", { class: "adm-pill" });
+  const msg = h("span", { class: "adm-save__msg", role: "status" });
+  const draftBtn = h("button", { class: "adm-btn adm-btn--ghost", type: "button" }, "Save draft");
+  const pubBtn = h("button", { class: "adm-btn adm-btn--go", type: "button" }, "Publish changes");
+  const discardBtn = h("button", { class: "adm-link adm-link--bad", type: "button", hidden: !data.draft }, "Throw away the draft");
+  // a field with a path edits one item of a shared list (one module): only that item is sent
+  const units = [], seen = new Set();
+  sc.tabs.forEach((t) => t.fields.forEach((f) => { if (!f.b || !data.blocks[f.b]) return; const id = f.b + JSON.stringify(f.path || []); if (!seen.has(id)) { seen.add(id); units.push({ key: f.b, path: f.path || null }); } }));
+  function diff() {
+    const texts = {}, blocks = {}, parts = [];
+    for (const k in T) if (T[k] !== data.texts[k].value) texts[k] = T[k];
+    for (const u of units) {
+      const now = u.path ? pickPath(B[u.key], u.path) : B[u.key], was = u.path ? pickPath(data.blocks[u.key].value, u.path) : data.blocks[u.key].value;
+      if (JSON.stringify(now) === JSON.stringify(was)) continue;
+      if (u.path) parts.push({ key: u.key, path: u.path, value: now }); else blocks[u.key] = now;
+    }
+    const s = seo && JSON.stringify(seo) !== seo0 ? { path: sc.seo, ...seo } : null;
+    return { texts, blocks, parts, seo: s, n: Object.keys(texts).length + Object.keys(blocks).length + parts.length + (s ? 1 : 0) };
+  }
+  function changed() {
+    const d = diff();
+    S.dirty = d.n > 0;
+    draftBtn.disabled = !d.n; pubBtn.disabled = !d.n && !data.draft;
+    msg.textContent = d.n ? `${d.n} change${d.n > 1 ? "s" : ""} not saved` : data.draft ? `Draft saved by ${data.draft.by}, ${when(data.draft.at)}. Not on the website yet.` : "Everything here is live.";
+    msg.classList.toggle("is-dirty", !!d.n);
+    status.className = "adm-pill " + (d.n ? "adm-pill--edited" : data.draft ? "adm-pill--read" : "adm-pill--ok");
+    status.replaceChildren(d.n ? "Not saved" : data.draft ? "Draft waiting" : "Live on the website");
+  }
+  async function save(mode) {
+    const d = diff();
+    draftBtn.disabled = pubBtn.disabled = true;
+    try {
+      const r = await api("/bundle", { method: "PUT", body: { page: sc.id, name: sc.name, mode, texts: d.texts, blocks: d.blocks, parts: d.parts, seo: d.seo } });
+      S.dirty = false;
+      toast(mode === "draft" ? "Draft saved. It is not on the website yet." : r.changed ? "Published. The website is updated." : "Nothing new to publish.");
+      route();
+    } catch (e) { fail(e); changed(); }
+  }
+  draftBtn.onclick = () => save("draft");
+  pubBtn.onclick = () => save("publish");
+  discardBtn.onclick = async () => { if (!confirm("Throw away the saved draft of this page? What is live stays as it is.")) return; try { await api("/bundle/discard", { method: "POST", body: { page: sc.id, name: sc.name } }); S.dirty = false; toast("Draft thrown away"); route(); } catch (e) { fail(e); } };
+
+  // ---- one field
+  function textField(f) {
+    const d = data.texts[f.t]; if (!d) return null;
+    const id = nid(), long = f.long || d.default.length > 70 || /\n/.test(T[f.t]);
+    const inp = h(long ? "textarea" : "input", { class: long ? "adm-ta" : "adm-in", id, rows: long ? Math.min(8, Math.ceil(T[f.t].length / 64) + 1) : null, readonly: f.readonly });
+    inp.value = T[f.t];
+    const orig = h("button", { class: "adm-link", type: "button", hidden: T[f.t] === d.default, onclick: () => { inp.value = d.default; inp.dispatchEvent(new Event("input")); } }, "Use original");
+    const mark = () => inp.classList.toggle("is-edited", inp.value !== d.default);
+    inp.addEventListener("input", () => { T[f.t] = inp.value; mark(); orig.hidden = inp.value === d.default; changed(); });
+    mark();
+    const html = f.html || /<[a-z]/i.test(d.default);
+    const help = [f.help, html ? "Simple HTML works here: <b>bold</b>, <br> for a new line." : "", d.plain ? "Plain text only." : "", d.vars.length ? `Keep ${d.vars.map((v) => `{${v}}`).join(" and ")} where the name or number goes.` : "", d.drafted ? "This is the draft; the website still shows the old text." : ""].filter(Boolean).join(" ");
+    return fieldWrap(f.label, id, inp, { help, pill: d.drafted ? h("span", { class: "adm-pill adm-pill--read" }, "Draft") : null, acts: [orig, h("button", { class: "adm-link", type: "button", onclick: () => historyDialog("t:" + f.t, f.label) }, "History")] });
+  }
+  function blockField(f, rerender) {
+    const d = data.blocks[f.b]; if (!d) return null;
+    const target = pickPath(B[f.b], f.path);
+    if (target === undefined) return null;
+    const original = pickPath(d.default, f.path);
+    const reset = h("button", { class: "adm-link", type: "button", hidden: JSON.stringify(target) === JSON.stringify(original), onclick: () => {
+      if (!confirm(`Put "${f.label}" back to how it was built? Publish to make it live.`)) return;
+      const o = clone(original);
+      if (Array.isArray(target)) target.splice(0, target.length, ...o); else { for (const k of Object.keys(target)) delete target[k]; Object.assign(target, o); }
+      changed(); rerender();
+    } }, "Use original");
+    const onCh = () => { reset.hidden = JSON.stringify(target) === JSON.stringify(original); changed(); };
+    const ed = shapeEditor(f.shape, target, onCh);
+    if (f.shape.fields) return h("div", { class: "adm-stack" }, ed, h("p", { class: "adm-help" }, d.drafted ? "In the draft; not on the website yet. " : "", reset, " ", h("button", { class: "adm-link", type: "button", onclick: () => historyDialog("c:" + f.b, f.label) }, "History")));
+    return fieldWrap(f.label, null, ed, { help: f.help, pill: d.drafted ? h("span", { class: "adm-pill adm-pill--read" }, "Draft") : null, acts: [reset, h("button", { class: "adm-link", type: "button", onclick: () => historyDialog("c:" + f.b, f.label) }, "History")] });
+  }
+
+  // ---- tabs
+  let cur = sc.tabs.find((t) => t.id === tabId) || sc.tabs[0];
+  const panel = h("div", { class: "adm-tabpanel", role: "tabpanel", id: "adm-tp", tabindex: "-1" });
+  const tabBtns = sc.tabs.map((t) => h("button", { type: "button", role: "tab", class: "adm-tab", id: "tab-" + t.id, "aria-controls": "adm-tp", onclick: () => show(t) }, t.name));
+  const tablist = h("div", { class: "adm-tabs", role: "tablist", "aria-label": "Sections of " + sc.name }, tabBtns);
+  tablist.addEventListener("keydown", (e) => { const i = sc.tabs.indexOf(cur); const j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1; if (j >= 0 && j < sc.tabs.length) { show(sc.tabs[j]); tabBtns[j].focus(); } });
+  const sel = h("select", { class: "adm-sel adm-tabsel", "aria-label": "Section" }, sc.tabs.map((t, i) => h("option", { value: t.id }, `${i + 1}. ${t.name}`)));
+  sel.onchange = () => show(sc.tabs.find((t) => t.id === sel.value));
+  function draw() {
+    panel.setAttribute("aria-labelledby", "tab-" + cur.id);
+    panel.replaceChildren(h("div", { class: "adm-stack" }, cur.about ? h("p", { class: "adm-tababout" }, cur.about) : null, cur.fields.map((f) => (f.t ? textField(f) : blockField(f, draw)))));
+  }
+  function show(t) {
+    cur = t; sel.value = t.id;
+    tabBtns.forEach((b, i) => { const on = sc.tabs[i] === t; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+    history.replaceState(null, "", editHref(sc, t.id)); lastHash = location.hash;
+    draw();
+  }
+
+  const title = h("div", { class: "adm-edtitle" }, h("h1", { class: "adm-h1" }, sc.name), status);
+  const head = [
+    sc.path ? h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: sc.path, target: "_blank", rel: "noopener" }, "View page", svg("ext")) : null,
+    sc.path ? h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => previewDialog(sc) }, svg("eye"), "Preview") : null,
+    h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => bundleHistory(sc, keys, labels) }, "History"),
+    h("button", { class: "adm-btn adm-btn--bad adm-btn--sm", type: "button", onclick: async () => {
+      if (!confirm(`Put every field of "${sc.name}" back to how it was built, and publish? Each current version stays in History.`)) return;
+      try { const r = await api("/bundle/reset", { method: "POST", body: { page: sc.id, name: sc.name, texts: keys.texts, blocks: units.filter((u) => !u.path).map((u) => u.key), parts: units.filter((u) => u.path), seo: sc.seo || "" } }); S.dirty = false; toast(r.changed ? "Back to the original. The website is updated." : "Already the original."); route(); } catch (e) { fail(e); }
+    } }, "Back to the original")
+  ];
+  const listCrumb = /^module-|^modshared$/.test(sc.id) ? ["Software modules", "#/modules"] : MENUS.includes(sc) ? ["Menus", "#/settings"] : SETTINGS.includes(sc) ? ["Site settings", "#/settings"] : ["Pages", "#/pages"];
+  shell(title, crumbs(listCrumb, sc.path && sc.seo ? "sublimehr.com" + sc.path : sc.what), head,
+    h("div", { class: "adm-ed" + (seo ? "" : " adm-ed--solo") },
+      h("section", { class: "adm-card adm-ed__main", "aria-label": "Content" }, tablist, sel, panel,
+        h("div", { class: "adm-save" }, h("span", { class: "adm-save__info" }, msg, discardBtn), h("span", { class: "adm-save__acts" }, draftBtn, pubBtn))),
+      seo ? seoPanel(sc, seo, data.seo, changed) : null));
+  show(cur);
+  changed();
+  if (tabId === "seo") document.querySelector(".adm-seo")?.scrollIntoView({ block: "start" });
+}
+
+/* ---- the editors for each kind of block */
+function blankFor(def) {
+  const t = typeof def === "string" ? "text" : def.type;
+  if (t === "number") return 0;
+  if (t === "lines" || t === "rows") return [];
+  if (t === "cell") return 1;
+  if (t === "tuple") return def.cols.map(() => "");
+  if (t === "object") return Object.fromEntries(def.fields.map((f) => [f.k, blankFor(f)]));
+  return "";
+}
+function shapeEditor(shape, v, onCh) {
+  if (shape === "lines") return linesEd(v, onCh);
+  if (shape.rows) return rowsEd(v, shape.rows, onCh, { add: shape.add });
+  if (shape.items) return itemsEd(v, shape.items, onCh, { title: shape.title, add: shape.add });
+  if (shape.fields) return fieldsEd(v, shape.fields, onCh);
+  return h("p", { class: "adm-empty" }, "This field cannot be shown.");
+}
+function linesEd(arr, onCh, id = nid()) {
+  const ta = h("textarea", { class: "adm-ta", id, rows: Math.min(14, Math.max(3, arr.length + 1)) });
+  ta.value = arr.join("\n");
+  ta.oninput = () => { arr.splice(0, arr.length, ...ta.value.split("\n").map((s) => s.trim()).filter(Boolean)); onCh(); };
+  return ta;
+}
+function fieldsEd(obj, fields, onCh) {
+  return h("div", { class: "adm-stack" }, fields.map((f) => fieldEd(obj, f.k, f, onCh)));
+}
+function fieldEd(holder, key, def0, onCh) {
+  const def = typeof def0 === "string" ? { label: def0 } : def0;
+  const type = def.type || "text";
+  if (type === "object") {
+    if (!holder[key] || typeof holder[key] !== "object") holder[key] = blankFor(def);
+    return h("fieldset", { class: "adm-group" }, h("legend", { class: "adm-group__t" }, def.label), def.help ? h("p", { class: "adm-help" }, def.help) : null, fieldsEd(holder[key], def.fields, onCh));
+  }
+  if (type === "lines") {
+    if (!Array.isArray(holder[key])) holder[key] = [];
+    const id = nid();
+    return fieldWrap(def.label, id, linesEd(holder[key], onCh, id), { help: def.help || "One per line." });
+  }
+  if (type === "rows") {
+    if (!Array.isArray(holder[key])) holder[key] = [];
+    return fieldWrap(def.label, null, rowsEd(holder[key], def.cols, onCh, { fixed: def.fixed }), { help: def.help });
+  }
+  if (type === "tuple") {
+    if (!Array.isArray(holder[key])) holder[key] = def.cols.map(() => "");
+    const arr = holder[key];
+    return h("fieldset", { class: "adm-group" }, h("legend", { class: "adm-group__t" }, def.label), h("div", { class: "adm-row2 adm-row2--auto" }, def.cols.map((c, j) => fieldEd(arr, j, c, onCh))));
+  }
+  return scalarEd(holder, key, def, onCh);
+}
+function scalarEd(holder, key, def, onCh) {
+  const id = nid(), type = def.type || "text", v = holder[key];
+  const set = (x) => { holder[key] = x; onCh(); };
+  const label = def.label, help = def.help;
+  if (type === "number") { const n = h("input", { class: "adm-in", type: "number", id, step: "any" }); n.value = v ?? 0; n.oninput = () => set(n.value === "" ? 0 : +n.value); return fieldWrap(label, id, n, { help }); }
+  if (type === "select") {
+    const opts = [...new Set([...(def.options || []), ...(v != null && v !== "" ? [String(v)] : [])])];
+    const s = h("select", { class: "adm-sel", id }, opts.map((o) => h("option", { value: o, selected: String(v) === o }, o)));
+    s.onchange = () => set(typeof v === "number" ? +s.value : s.value);
+    return fieldWrap(label, id, s, { help });
+  }
+  if (type === "cell") {
+    const kind = v === 1 ? "yes" : v === 0 ? "no" : "text";
+    const s = h("select", { class: "adm-sel", id, "aria-label": label + ": kind" }, [["yes", "Tick"], ["no", "Dash"], ["text", "Words"]].map(([k, l]) => h("option", { value: k, selected: kind === k }, l)));
+    const t = h("input", { class: "adm-in", "aria-label": label + ": words", hidden: kind !== "text" }); t.value = kind === "text" ? v : "";
+    s.onchange = () => { t.hidden = s.value !== "text"; set(s.value === "yes" ? 1 : s.value === "no" ? 0 : t.value); if (!t.hidden) t.focus(); };
+    t.oninput = () => set(t.value);
+    return fieldWrap(label, id, h("div", { class: "adm-cell" }, s, t), { help });
+  }
+  const s = v == null ? "" : String(v);
+  if (type === "icon") {
+    const prevI = h("i", { html: S.icons?.[s] || "" });
+    const inp = h("input", { class: "adm-in", id }); inp.value = s;
+    inp.oninput = () => { prevI.innerHTML = S.icons?.[inp.value] || ""; set(inp.value); };
+    return fieldWrap(label, id, h("div", { class: "adm-iconpick" }, prevI, inp, h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => iconDialog(inp.value, (n) => { inp.value = n; inp.dispatchEvent(new Event("input")); }) }, "Choose")), { help });
+  }
+  if (type === "color" || isColor(s)) {
+    const c = h("input", { type: "color", "aria-label": label + " colour" }), t = h("input", { class: "adm-in", id }); c.value = isColor(s) ? s : "#000000"; t.value = s;
+    c.oninput = () => { t.value = c.value.toUpperCase(); set(t.value); }; t.oninput = () => { if (isColor(t.value)) c.value = t.value; set(t.value); };
+    return fieldWrap(label, id, h("div", { class: "adm-color" }, c, t), { help });
+  }
+  if (type === "image") {
+    const thumb = h("figure", { class: "adm-thumb", style: s ? `background-image:url("${s}")` : "" });
+    const inp = h("input", { class: "adm-in", id }); inp.value = s;
+    inp.oninput = () => { thumb.style.backgroundImage = inp.value ? `url("${inp.value}")` : ""; set(inp.value); };
+    return fieldWrap(label, id, h("div", { class: "adm-imgpick" }, thumb, inp), { help, acts: h("button", { class: "adm-link", type: "button", onclick: () => mediaDialog((u) => { inp.value = u; inp.dispatchEvent(new Event("input")); }) }, "Choose photo") });
+  }
+  const long = type === "long" || s.length > 70 || /\n/.test(s);
+  const el = h(long ? "textarea" : "input", { class: long ? "adm-ta" : "adm-in", id, rows: long ? Math.min(8, Math.ceil(s.length / 64) + 1) : null, readonly: def.readonly });
+  el.value = s;
+  el.oninput = () => set(v === null && el.value === "" ? null : el.value);
+  return fieldWrap(label, id, el, { help });
+}
+function listTools(arr, i, redraw, onCh, { dup = true, fixed = false, name = "item" } = {}) {
+  if (fixed) return null;
+  return h("span", { class: "adm-tools" },
+    h("button", { type: "button", "aria-label": "Move up", title: "Move up", disabled: i === 0, onclick: (e) => { e.preventDefault(); [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; redraw(); onCh(); } }, svg("up")),
+    h("button", { type: "button", "aria-label": "Move down", title: "Move down", disabled: i === arr.length - 1, onclick: (e) => { e.preventDefault(); [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; redraw(); onCh(); } }, svg("down")),
+    dup ? h("button", { type: "button", "aria-label": "Duplicate", title: "Duplicate", onclick: (e) => { e.preventDefault(); arr.splice(i + 1, 0, clone(arr[i])); redraw(); onCh(); } }, svg("copy")) : null,
+    h("button", { type: "button", class: "is-bad", "aria-label": "Remove", title: "Remove", onclick: (e) => { e.preventDefault(); if (!confirm(`Remove "${name}"?`)) return; arr.splice(i, 1); redraw(); onCh(); } }, svg("trash")));
+}
+const rowTitle = (row, cols, i) => {
+  const defs = cols.map((c) => (typeof c === "string" ? { label: c } : c));
+  const j = defs.findIndex((d, k) => (!d.type || d.type === "text" || d.type === "long") && typeof row[k] === "string" && row[k].trim() && !d.readonly);
+  return j >= 0 ? strip(row[j]) : `Row ${i + 1}`;
+};
+function rowsEd(arr, cols, onCh, { fixed = false, add } = {}) {
+  const box = h("div", { class: "adm-items" });
+  function draw() {
+    box.replaceChildren();
+    arr.forEach((row, i) => {
+      if (!Array.isArray(row)) return;
+      const name = rowTitle(row, cols, i);
+      const body = h("div", { class: "adm-rowgrid" }, cols.map((c, j) => fieldEd(row, j, c, onCh)));
+      box.append(h("details", { class: "adm-item", open: arr.length <= 3 ? true : null }, h("summary", {}, h("span", { class: "adm-item__n" }, i + 1), h("span", { class: "adm-item__t" }, name), listTools(arr, i, draw, onCh, { fixed, name })), h("div", { class: "adm-item__body" }, body)));
+    });
+    if (!fixed) box.append(h("div", {}, h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => { arr.push(cols.map(blankFor)); draw(); onCh(); const all = box.querySelectorAll(".adm-item"); const el = all[all.length - 1]; if (el) { el.open = true; el.querySelector("input,textarea,select")?.focus(); } } }, add || "Add a row")));
+  }
+  draw();
+  return box;
+}
+function itemsEd(arr, fields, onCh, { title, add } = {}) {
+  const box = h("div", { class: "adm-items" });
+  function draw() {
+    box.replaceChildren();
+    arr.forEach((item, i) => {
+      const name = strip(item?.[title] || item?.name || item?.title || `Item ${i + 1}`);
+      box.append(h("details", { class: "adm-item", open: arr.length <= 2 ? true : null }, h("summary", {}, h("span", { class: "adm-item__n" }, i + 1), h("span", { class: "adm-item__t" }, name), listTools(arr, i, draw, onCh, { name })), h("div", { class: "adm-item__body" }, fieldsEd(item, fields, onCh))));
+    });
+    box.append(h("div", {}, h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => {
+      const sample = arr[arr.length - 1], n = sample ? blankLike(sample) : {};
+      for (const f of fields) if (!(f.k in n)) n[f.k] = blankFor(f);
+      arr.push(n); draw(); onCh();
+      const all = box.querySelectorAll(".adm-item"); const el = all[all.length - 1]; if (el) { el.open = true; el.querySelector("input,textarea,select")?.focus(); }
+    } }, add || "Add another")));
+  }
+  draw();
+  return box;
+}
+
+/* ---- Google & sharing panel */
+const RULES = [
+  ["noindex", "Hide from Google", "The page stays out of Google and out of the sitemap."],
+  ["nofollow", "Do not follow links", "Google does not follow the links on this page."],
+  ["nosnippet", "No text under the title", "Google shows the title only, with no description or preview."],
+  ["noimageindex", "Keep pictures out of Google Images", "Pictures on this page do not show in image search."],
+  ["noarchive", "No saved copy", "Search engines keep no cached copy of this page."],
+  ["nopreview", "No share preview", "No card with picture when the link is shared on WhatsApp, Facebook, LinkedIn or X."]
+];
+function seoPanel(sc, seo, row, onCh) {
+  const def = row.defaults || { title: "", description: "" };
+  const site = SITE + (sc.seo === "/" ? "" : sc.seo);
+  const sTitle = h("b"), sDesc = h("span"), checks = h("ul", { class: "adm-checks" });
+  const cardImg = h("figure", { class: "adm-share__img" }), cardT = h("b"), cardD = h("span");
+  const meters = {};
+  const inp = (k, label, { long, ph, help, lo, hi, pick } = {}) => {
+    const id = nid();
+    const el = h(long ? "textarea" : "input", { class: long ? "adm-ta" : "adm-in", id, rows: long ? 3 : null, placeholder: ph || "" });
+    el.value = seo[k] || "";
+    el.addEventListener("input", () => { seo[k] = el.value; upd(); onCh(); });
+    let meter = null;
+    if (lo) { meter = { bar: h("i"), n: h("span", { class: "adm-count" }), lo, hi, el, ph }; meters[k] = meter; }
+    const top = meter ? meter.n : null;
+    return h("div", { class: "adm-field" },
+      h("div", { class: "adm-field__top" }, h("label", { for: id }, label), top, pick ? h("span", { class: "adm-field__acts" }, h("button", { class: "adm-link", type: "button", onclick: () => mediaDialog((u) => { el.value = u; el.dispatchEvent(new Event("input")); }) }, "Choose photo")) : null),
+      el, meter ? h("div", { class: "adm-meter" }, meter.bar) : null, help ? h("p", { class: "adm-help" }, help) : null);
+  };
+  function upd() {
+    const t = seo.title || def.title, d = seo.description || def.description, fw = (seo.focus || "").trim().toLowerCase();
+    sTitle.textContent = t.length > 62 ? t.slice(0, 60) + "…" : t; sDesc.textContent = seo.nosnippet ? "" : d.length > 162 ? d.slice(0, 158) + "…" : d;
+    for (const [k, m] of Object.entries(meters)) {
+      const n = (seo[k] || m.ph || "").length, ok = n >= m.lo && n <= m.hi;
+      m.n.textContent = `${n} / ${m.hi}`; m.n.className = "adm-count " + (ok ? "is-good" : "is-bad");
+      m.bar.style.width = Math.min(100, (n / m.hi) * 100) + "%"; m.bar.className = ok ? "is-good" : n > m.hi ? "is-bad" : "is-low";
+    }
+    const list = [
+      [t.length >= 30 && t.length <= 60, `Title is ${t.length} characters`, "30 to 60 show in full."],
+      [d.length >= 120 && d.length <= 160, `Description is ${d.length} characters`, "120 to 160 show in full."],
+      [/sublime ?hr/i.test(t), "SublimeHR is in the title", "Put the brand name in the title."]
+    ];
+    if (fw) list.push([t.toLowerCase().includes(fw), "Focus keyword is in the title", `Use "${seo.focus}" in the title.`], [d.toLowerCase().includes(fw), "Focus keyword is in the description", `Use "${seo.focus}" in the description.`]);
+    else list.push([false, "Focus keyword", "Add the phrase people search for, to check the title against it."]);
+    if (seo.noindex) list.push([false, "Hidden from Google", "Untick Hide from Google to show this page in search."]);
+    checks.replaceChildren(...list.map(([ok, a, b]) => h("li", { class: ok ? "is-good" : "is-bad" }, h("span", { class: "adm-dot adm-dot--" + (ok ? "good" : "bad") }), h("span", {}, h("b", {}, a), ok ? null : h("small", {}, b)))));
+    const img = seo.ogImage || "/assets/img/og-image.png";
+    cardImg.style.backgroundImage = `url("${img}")`;
+    cardT.textContent = seo.ogTitle || t; cardD.textContent = seo.ogDescription || d;
+  }
+  const rules = RULES.map(([k, label, help]) => {
+    const c = h("input", { type: "checkbox", id: nid() }); c.checked = !!seo[k];
+    c.onchange = () => { seo[k] = c.checked; upd(); onCh(); };
+    return h("label", { class: "adm-rule", for: c.id }, c, h("span", {}, h("b", {}, label), h("small", {}, help)));
+  });
+  const sec = (title, open, ...kids) => h("details", { class: "adm-seo__sec", open: open ? true : null }, h("summary", {}, h("h2", { class: "adm-h3" }, title)), h("div", { class: "adm-seo__body" }, ...kids));
+  const panel = h("aside", { class: "adm-card adm-seo", id: "seo", "aria-label": "Google and sharing" },
+    h("div", { class: "adm-seo__h" }, h("h2", { class: "adm-h2" }, "Google & sharing"), row.drafted ? h("span", { class: "adm-pill adm-pill--read" }, "Draft") : null),
+    sec("Google", true,
+      h("div", { class: "adm-serp" }, h("small", {}, "sublimehr.com" + (sc.seo === "/" ? "" : " › " + sc.seo.replace(/^\/|\/$/g, "").replace(/\//g, " › "))), sTitle, sDesc),
+      checks,
+      inp("focus", "Focus keyword", { ph: "For example: attendance software", help: "The phrase people type into Google to find this page. Used for the checks only." }),
+      inp("title", "SEO title", { ph: def.title, lo: 30, hi: 60, help: "Empty uses the page's own title." }),
+      inp("description", "Meta description", { long: true, ph: def.description, lo: 120, hi: 160 })),
+    sec("Social sharing", false,
+      h("div", { class: "adm-share" }, cardImg, h("div", { class: "adm-share__t" }, h("small", {}, "sublimehr.com"), cardT, cardD)),
+      h("p", { class: "adm-help" }, "Facebook, WhatsApp and LinkedIn. Empty fields use the Google title and description."),
+      inp("ogTitle", "Share title", { ph: "Same as the SEO title" }),
+      inp("ogDescription", "Share description", { long: true, ph: "Same as the meta description" }),
+      inp("ogImage", "Share picture", { ph: "/assets/img/og-image.png", pick: true, help: "1200 × 630. Empty uses the site's share picture." }),
+      h("p", { class: "adm-help" }, "X (Twitter). Empty fields use the share fields above."),
+      inp("twTitle", "X title"), inp("twDescription", "X description", { long: true }), inp("twImage", "X picture", { pick: true })),
+    sec("Search rules", false, h("p", { class: "adm-help" }, "Each rule is for this page only."), h("div", { class: "adm-stack adm-stack--s" }, rules)),
+    sec("Advanced", false,
+      inp("keywords", "Keywords", { ph: "attendance software, HR software", help: "Separate with commas. Google ignores them; some other search engines read them." }),
+      inp("canonical", "Canonical address", { ph: site, help: "Only when the same content lives at another address. Empty is right for almost every page." })));
+  upd();
+  return panel;
+}
+
+/* ---- preview and page history */
+function previewDialog(sc) {
+  const frame = h("iframe", { title: "Preview of " + sc.name, src: sc.path });
+  const wrap = h("div", { class: "adm-prev__frame", "data-w": "desk" }, frame);
+  const seg = h("div", { class: "adm-seg", role: "group", "aria-label": "Preview size" }, [["desk", "Desktop"], ["phone", "Phone"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(k === "desk"), onclick: (e) => { wrap.dataset.w = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } }, l)));
+  const d = dialog("Preview: " + sc.name, h("div", { class: "adm-card__h" }, h("p", { class: "adm-help" }, "This is the page as it is live now. Drafts show here after you publish them."), seg), wrap);
+  d.classList.add("adm-dlg--wide");
+}
+async function bundleHistory(sc, keys, labels) {
+  const { revisions } = await api("/bundle/history", { method: "POST", body: { ...keys, seo: sc.seo || "" } });
+  const d = dialog("History: " + sc.name,
+    h("p", { class: "adm-help" }, "The versions before each save, newest first. Restoring one publishes it at once."),
+    revisions.length ? h("ul", { class: "adm-list" }, revisions.map((r) => h("li", {},
+      h("span", { class: "adm-list__main" }, h("b", {}, labels[r.ref] || r.ref), h("small", {}, `${dateTime(r.at)} · ${r.by === "code" ? "the original" : "saved by " + r.by}: ${strip(typeof r.value === "string" ? r.value : JSON.stringify(r.value)).slice(0, 120)}`)),
+      h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: async () => { if (!confirm("Restore this version and publish it?")) return; try { await api(`/revisions/${r._id}/restore`, { method: "POST" }); d.close(); S.dirty = false; toast("Restored. The website is updated."); route(); } catch (e) { fail(e); } } }, "Restore")))) : h("p", { class: "adm-empty" }, "No earlier versions yet. Each publish keeps the version before it here."));
+}
+
+/* ---------------- Google & SEO list ---------------- */
+async function viewSeo() {
+  const { pages } = await api("/seo");
+  const lvl = { good: "Ready", ok: "Could be better", bad: "Needs attention" };
+  const count = (l) => pages.filter((p) => p.check.level === l).length;
+  shell("Google & SEO", "How each page shows in Google", null,
+    h("div", { class: "adm-grid adm-grid--3" },
+      h("div", { class: "adm-card adm-stat adm-stat--mint" }, h("b", {}, count("good")), h("span", {}, "Ready")),
+      h("div", { class: "adm-card adm-stat adm-stat--sun" }, h("b", {}, count("ok")), h("span", {}, "Could be better")),
+      h("div", { class: "adm-card adm-stat" }, h("b", {}, count("bad")), h("span", {}, "Need attention"))),
+    h("section", { class: "adm-card" },
+      h("p", { class: "adm-help" }, "Every page already has a sitemap entry, a canonical address, share cards and schema.org data. Open a page to change its Google title, description, share card and search rules."),
+      h("div", { class: "adm-tscroll" }, h("table", { class: "adm-table adm-table--stack" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Page & how it shows in Google"), h("th", {}, "What to improve"), h("th", {}, h("span", { class: "adm-vh" }, "Improve")))),
+        h("tbody", {}, pages.map((p) => { const sc = screenForPath(p.path); return h("tr", {},
+          h("td", { "data-k": "main" }, h("div", { class: "adm-serp adm-serp--s" }, h("small", {}, "sublimehr.com" + (p.path === "/" ? "" : p.path)), h("b", {}, p.live.title), h("span", {}, p.live.description)), p.noindex ? h("span", { class: "adm-pill adm-pill--bad" }, "Hidden from Google") : null),
+          h("td", {}, h("span", { class: "adm-pill adm-pill--" + p.check.level }, h("span", { class: "adm-dot adm-dot--" + p.check.level }), lvl[p.check.level]), p.check.tips.length ? h("ul", { class: "adm-tips" }, p.check.tips.map((t) => h("li", {}, t))) : null),
+          h("td", {}, sc ? h("a", { class: "adm-btn adm-btn--go adm-btn--sm", href: editHref(sc, "seo") }, "Improve") : null)); }))))));
+}
+
+/* ---------------- Google codes and redirects (admin) ---------------- */
+async function viewGoogleCodes() {
+  const { google, redirects } = await api("/settings");
+  const f = (id, label, val, help, ph) => { const i = h("input", { class: "adm-in", id, placeholder: ph || "" }); i.value = val || ""; return [i, fieldWrap(label, id, i, { help })]; };
+  const [gv, gvF] = f("st-g", "Google Search Console code", google.googleVerify, "The content of the google-site-verification tag Search Console gives you.");
+  const [bv, bvF] = f("st-b", "Bing Webmaster code", google.bingVerify);
+  const [ga, gaF] = f("st-a", "Google Analytics 4 ID", google.ga4, "Looks like G-XXXXXXXXXX. Leave empty for no analytics.", "G-");
+  const head = h("textarea", { class: "adm-ta", id: "st-h", rows: 4, placeholder: "<meta …> or <script …>" }); head.value = google.headCode || "";
+  const btn = h("button", { class: "adm-btn adm-btn--go", type: "button", onclick: async () => { btn.disabled = true; try { await api("/settings", { method: "PUT", body: { google: { googleVerify: gv.value, bingVerify: bv.value, ga4: ga.value, headCode: head.value }, redirects } }); toast("Saved. The website is updated."); } catch (e) { fail(e); } btn.disabled = false; } }, "Save and publish");
+  shell("Google codes & analytics", crumbs(["Site settings", "#/settings"], "Verification and tracking"), null,
+    h("section", { class: "adm-card adm-narrow" }, gvF, bvF, gaF,
+      fieldWrap("Extra code in every page head", "st-h", head, { help: "For another verification tag or tracking script. Only paste code from a service you trust." }),
+      h("div", { class: "adm-save" }, h("span", { class: "adm-save__msg" }, "Saved settings publish at once."), btn)));
+}
+async function viewRedirects() {
+  const { google, redirects } = await api("/settings");
+  const list = clone(redirects);
+  const rbox = h("div", { class: "adm-items" });
+  const drawR = () => rbox.replaceChildren(...list.map((x, i) => { const a = h("input", { class: "adm-in", placeholder: "/old-address/", "aria-label": `Redirect ${i + 1}: old address`, value: x.from }), b = h("input", { class: "adm-in", placeholder: "/new-address/", "aria-label": `Redirect ${i + 1}: new address`, value: x.to }); a.oninput = () => (x.from = a.value); b.oninput = () => (x.to = b.value); return h("div", { class: "adm-prim" }, h("div", { class: "adm-row2" }, a, b), h("span", { class: "adm-tools" }, h("button", { type: "button", class: "is-bad", "aria-label": `Remove redirect ${i + 1}`, onclick: () => { list.splice(i, 1); drawR(); } }, svg("trash")))); }),
+    list.length ? null : h("p", { class: "adm-empty" }, "No redirects yet."),
+    h("div", {}, h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => { list.push({ from: "", to: "" }); drawR(); rbox.querySelectorAll("input")[list.length * 2 - 2]?.focus(); } }, "Add a redirect")));
+  drawR();
+  const btn = h("button", { class: "adm-btn adm-btn--go", type: "button", onclick: async () => { btn.disabled = true; try { await api("/settings", { method: "PUT", body: { google, redirects: list } }); toast("Saved. The website is updated."); } catch (e) { fail(e); } btn.disabled = false; } }, "Save and publish");
+  shell("Link redirection", crumbs(["Site settings", "#/settings"], "Old addresses to new ones"), null,
+    h("section", { class: "adm-card adm-narrow" }, h("p", { class: "adm-help" }, "Send an old or renamed address to a new one (permanent, 301). Both start with /. Left: the old address. Right: where it now goes."), rbox,
+      h("div", { class: "adm-save" }, h("span", { class: "adm-save__msg" }, "Saved redirects work at once."), btn)));
+}
+
+
+/* ---------------- login ---------------- */
 /* ---------------- login ---------------- */
 function renderLogin(msg = "") {
   document.title = "Sign in | SublimeHR admin";
@@ -108,103 +685,7 @@ function renderLogin(msg = "") {
   user.focus();
 }
 
-/* ---------------- shell ---------------- */
-const NAV = [
-  ["#/", "home", "Dashboard"], ["#/pages", "pages", "Pages & content"], ["#/seo", "google", "Google & SEO"], ["#/enquiries", "inbox", "Enquiries"], ["#/media", "photo", "Photos"],
-  ["#/settings", "gear", "Site settings", true], ["#/users", "users", "Users", true], ["#/activity", "clock", "Activity"]
-];
-let newCount = 0;
-function shell(title, crumb, acts, ...body) {
-  const route = location.hash.split("/").slice(0, 2).join("/") || "#/";
-  const nav = h("nav", { class: "adm-nav", "aria-label": "Admin" },
-    NAV.filter((n) => !n[3] || S.me.role === "admin").map(([href, ic, label]) => h("a", { href, "aria-current": (route === href || (href === "#/" && route === "#")) ? "page" : null }, svg(ic), label, label === "Enquiries" && newCount ? h("em", {}, newCount) : null)));
-  const shellEl = h("div", { class: "adm-shell" });
-  const brand = () => h("a", { class: "adm-brand", href: "#/" }, h("img", { src: "/assets/img/sublimehr-logo.png", alt: "" }), h("span", {}, "Sublime", h("b", {}, "HR"), h("small", {}, "Admin panel")));
-  shellEl.append(
-    h("aside", { class: "adm-rail" }, brand(), nav,
-      h("div", { class: "adm-rail__foot" },
-        h("div", { class: "adm-me" }, h("i", {}, (S.me.name || "?").slice(0, 2).toUpperCase()), h("span", {}, h("b", {}, S.me.name), h("small", {}, S.me.role === "admin" ? "Admin" : "Editor"))),
-        h("div", { class: "adm-rail__links" }, h("a", { href: "/", target: "_blank", rel: "noopener" }, "View website"), h("a", { href: "#/account" }, "My account"), h("button", { type: "button", onclick: async () => { await api("/logout", { method: "POST" }); S.me = null; renderLogin(); } }, "Sign out")))),
-    h("div", { class: "adm-body" },
-      h("div", { class: "adm-top" }, brand(), h("button", { type: "button", "aria-label": "Open the menu", onclick: () => shellEl.classList.toggle("is-menu") }, svg("menu"))),
-      h("main", { class: "adm-main", id: "main" },
-        h("header", { class: "adm-head" }, h("div", { class: "adm-head__t" }, crumb ? h("p", { class: "adm-crumb" }, crumb) : null, h("h1", { class: "adm-h1" }, title)), acts ? h("div", { class: "adm-head__acts" }, acts) : null),
-        ...body)));
-  shellEl.addEventListener("click", (e) => { if (e.target.closest(".adm-nav a")) shellEl.classList.remove("is-menu"); });
-  document.title = title + " | SublimeHR admin";
-  app.replaceChildren(shellEl);
-  window.scrollTo(0, 0);
-  return shellEl;
-}
-const crumbs = (...parts) => h("span", {}, parts.map((p, i) => [i ? " / " : "", Array.isArray(p) ? h("a", { href: p[1] }, p[0]) : p]));
 
-/* ---------------- dashboard ---------------- */
-async function viewDashboard() {
-  let days = +(sessionStorage.getItem("adm-days") || 30);
-  const box = h("div", { class: "adm-grid" });
-  shell(`Hello, ${S.me.name.split(" ")[0]}`, "Dashboard", h("a", { class: "adm-btn adm-btn--go", href: "#/pages" }, "Edit the website"), box);
-  async function load() {
-    const d = await api("/overview?days=" + days);
-    newCount = (d.byStatus.find((x) => x._id === "new") || {}).n || 0;
-    const change = d.inPrev ? Math.round(((d.inPeriod - d.inPrev) / d.inPrev) * 100) : null;
-    const seg = h("div", { class: "adm-seg", role: "group", "aria-label": "Period" }, [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, l]) => h("button", { type: "button", "aria-pressed": String(n === days), onclick: () => { days = n; sessionStorage.setItem("adm-days", n); load().catch(fail); } }, l)));
-    // chart: one bar per day
-    const map = Object.fromEntries(d.byDay.map((x) => [x._id, x.n]));
-    const bars = [], max = Math.max(1, ...d.byDay.map((x) => x.n));
-    for (let i = days - 1; i >= 0; i--) { const dt = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), n = map[dt] || 0; bars.push(h("i", { style: `height:${(n / max) * 100}%`, "data-n": n, title: `${dt}: ${n} enquir${n === 1 ? "y" : "ies"}` })); }
-    box.replaceChildren(
-      h("div", { class: "adm-grid adm-grid--4" },
-        h("div", { class: "adm-card adm-stat adm-stat--sun" }, h("b", {}, newCount), h("span", {}, "Unread enquiries"), h("small", {}, h("a", { href: "#/enquiries?status=new" }, "Open the inbox"))),
-        h("div", { class: "adm-card adm-stat" }, h("b", {}, d.inPeriod), h("span", {}, `Enquiries, last ${days === 365 ? "12 months" : days + " days"}`), h("small", { class: change == null ? "" : change >= 0 ? "adm-up" : "adm-down" }, change == null ? `${d.total} in all` : `${change >= 0 ? "+" : ""}${change}% on the period before`)),
-        h("div", { class: "adm-card adm-stat adm-stat--mint" }, h("b", {}, `${d.seo.good}/${d.seo.pages}`), h("span", {}, "Pages ready for Google"), h("small", {}, d.seo.bad ? `${d.seo.bad} need attention` : "No page needs attention")),
-        h("div", { class: "adm-card adm-stat adm-stat--lilac" }, h("b", {}, d.edited), h("span", {}, "Fields changed in the panel"), h("small", {}, `of ${d.fields} editable fields`))),
-      h("div", { class: "adm-grid adm-grid--2" },
-        h("section", { class: "adm-card" }, h("div", { class: "adm-card__h" }, h("h2", { class: "adm-h2" }, "Enquiries over time"), seg),
-          d.inPeriod ? [
-            h("div", { class: "adm-chart", role: "img", "aria-label": `Enquiries per day, last ${days} days, ${d.inPeriod} in all` }, bars),
-            h("div", { class: "adm-chart__x" }, h("span", {}, new Date(Date.now() - (days - 1) * 864e5).toLocaleDateString(undefined, { day: "numeric", month: "short" })), h("span", {}, "Today")),
-            h("ul", { class: "adm-list" }, d.byForm.map((f) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, f._id)), h("span", { class: "adm-pill" }, f.n))))
-          ] : h("p", { class: "adm-empty" }, "No enquiries in this period yet. The chart fills in as forms come in.")),
-        h("section", { class: "adm-card" }, h("div", { class: "adm-card__h" }, h("h2", { class: "adm-h2" }, "Latest enquiries"), h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: "#/enquiries" }, "See all")),
-          h("ul", { class: "adm-list" }, d.latest.length ? d.latest.map((e) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, e.name + (e.company ? ", " + e.company : "")), h("small", {}, `${e.ref} · ${e.formName} · ${when(e.createdAt)}`)), h("span", { class: "adm-pill adm-pill--" + e.status }, human(e.status)))) : h("li", { class: "adm-empty" }, "Enquiries from the website forms show up here.")))),
-      h("div", { class: "adm-grid adm-grid--2" },
-        h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "Recent changes"),
-          h("ul", { class: "adm-list" }, d.recent.length ? d.recent.map((a) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, `${a.by} ${a.action} ${a.target}`), h("small", {}, (a.detail ? a.detail + " · " : "") + when(a.at))))) : h("li", { class: "adm-empty" }, "Nothing changed yet. Edits show up here with who made them."))),
-        h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "Website"),
-          h("ul", { class: "adm-list" },
-            h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, "Last published"), h("small", {}, d.build.last ? `${when(d.build.last.at)}, in ${d.build.last.ms} ms` : "Not since the server started")), h("span", { class: "adm-pill adm-pill--" + (d.build.last?.ok === false ? "bad" : "ok") }, d.build.last?.ok === false ? "Failed" : "Live")),
-            h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, "Photos"), h("small", {}, `${d.media} uploaded`)), h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: "#/media" }, "Open")),
-            h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, "Enquiries in all"), h("small", {}, "Every form on the website")), h("span", { class: "adm-pill" }, d.total))),
-          h("button", { class: "adm-btn adm-btn--ghost", type: "button", onclick: async (e) => { e.target.disabled = true; try { await api("/build", { method: "POST" }); toast("Website published again"); load(); } catch (x) { fail(x); } e.target.disabled = false; } }, "Publish the website again"))));
-  }
-  await load();
-}
-
-/* ---------------- pages & content ---------------- */
-async function viewPages() {
-  const { groups } = await api("/sections");
-  const order = Object.keys(PREVIEW);
-  groups.sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99));
-  const q = h("input", { class: "adm-in", type: "search", placeholder: "Find any text on the website", "aria-label": "Find any text on the website" });
-  const hits = h("div", { hidden: true });
-  let timer;
-  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(async () => {
-    hits.hidden = q.value.trim().length < 2;
-    if (hits.hidden) return hits.replaceChildren();
-    const r = await api("/search?q=" + encodeURIComponent(q.value.trim()));
-    hits.replaceChildren(h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, r.hits.length ? `${r.hits.length} match${r.hits.length > 1 ? "es" : ""}` : "No match"),
-      h("ul", { class: "adm-list" }, r.hits.map((x) => h("li", {}, h("a", { class: "adm-list__main", href: x.type === "text" ? `#/page/${encodeURIComponent(x.group)}?f=${encodeURIComponent(x.key)}` : `#/block/${encodeURIComponent(x.key)}` }, h("b", {}, x.type === "text" ? `${x.group}: ${x.key}` : x.label), h("small", {}, strip(x.snippet) || x.group)))))));
-  }, 250); });
-  shell("Pages & content", "Everything on the website", null,
-    h("div", { class: "adm-search" }, svg("google"), q), hits,
-    h("div", { class: "adm-pages" }, groups.map((g) => {
-      const edited = g.blocks.filter((b) => b.edited).length + g.textsEdited;
-      return h("a", { class: "adm-card adm-pg", href: "#/page/" + encodeURIComponent(g.name) },
-        h("div", { class: "adm-pg__row" }, h("span", { class: "adm-pg__ic" }, svg(GROUP_ICON[g.name] || "pages")), h("h2", { class: "adm-h3" }, g.name)),
-        GROUP_TEXT[g.name] ? h("p", {}, GROUP_TEXT[g.name]) : null,
-        h("div", { class: "adm-pg__meta" }, g.texts ? h("span", { class: "adm-pill" }, `${g.texts} texts`) : null, g.blocks.length ? h("span", { class: "adm-pill" }, `${g.blocks.length} block${g.blocks.length > 1 ? "s" : ""}`) : null, edited ? h("span", { class: "adm-pill adm-pill--edited" }, `${edited} changed`) : null));
-    })));
-}
 
 function previewPane(path, { phone = false } = {}) {
   const frame = h("iframe", { title: "Live preview of " + path, src: path, loading: "lazy" });
@@ -212,48 +693,6 @@ function previewPane(path, { phone = false } = {}) {
   const seg = h("div", { class: "adm-seg", role: "group", "aria-label": "Preview size" }, [["desk", "Desktop"], ["phone", "Phone"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(wrap.dataset.w === k), onclick: (e) => { wrap.dataset.w = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.target))); } }, l)));
   const el = h("aside", { class: "adm-prev", "aria-label": "Live preview" }, h("div", { class: "adm-prev__bar" }, h("b", {}, "Live page"), seg, h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: path, target: "_blank", rel: "noopener" }, "Open", svg("ext"))), wrap);
   return { el, busy: (on) => wrap.classList.toggle("is-busy", on), reload: () => { try { frame.contentWindow.location.reload(); } catch { frame.src = path; } } };
-}
-
-async function viewGroup(name, focusKey) {
-  const [{ groups }, { texts }] = await Promise.all([api("/sections"), api("/texts?group=" + encodeURIComponent(name))]);
-  const g = groups.find((x) => x.name === name) || { blocks: [] };
-  const prev = previewPane(PREVIEW[name] || "/");
-  const changes = {};
-  const saveMsg = h("span", { class: "adm-save__msg" }, "All changes are live.");
-  const saveBtn = h("button", { class: "adm-btn adm-btn--go", type: "button", disabled: true }, "Save and publish");
-  const mark = () => { const n = Object.keys(changes).length; S.dirty = n > 0; saveBtn.disabled = !n; saveMsg.textContent = n ? `${n} change${n > 1 ? "s" : ""} not saved yet` : "All changes are live."; saveMsg.classList.toggle("is-dirty", !!n); };
-  saveBtn.onclick = async () => {
-    saveBtn.disabled = true; prev.busy(true);
-    try { const r = await api("/texts", { method: "PUT", body: { group: name, changes } }); for (const k in changes) delete changes[k]; mark(); toast(r.changed ? "Saved. The website is updated." : "Nothing to save"); prev.reload(); route(); }
-    catch (e) { fail(e); saveBtn.disabled = false; } finally { prev.busy(false); }
-  };
-  // texts, grouped by section (the second part of the key)
-  const bySec = {};
-  for (const t of texts) { const parts = t.key.split("."); const sec = parts.length > 2 ? parts[1] : "general"; (bySec[sec] ||= []).push(t); }
-  const field = (t) => {
-    const id = "f-" + t.key.replace(/\W/g, "-");
-    const long = t.default.length > 70 || t.value.length > 70 || /\n/.test(t.value);
-    const inp = h(long ? "textarea" : "input", { class: (long ? "adm-ta" : "adm-in") + (t.edited ? " is-edited" : ""), id, rows: long ? Math.min(8, Math.ceil(t.value.length / 70) + 1) : null });
-    inp.value = t.value;
-    inp.addEventListener("input", () => { if (inp.value === t.value) delete changes[t.key]; else changes[t.key] = inp.value; inp.classList.toggle("is-edited", inp.value !== t.default); mark(); });
-    const last = t.key.split(".").pop();
-    const label = human(last.replace(/(\d+)$/, " $1"));
-    const acts = h("span", { class: "adm-field__acts" },
-      t.edited ? h("button", { class: "adm-link", type: "button", onclick: () => { inp.value = t.default; inp.dispatchEvent(new Event("input")); } }, "Use original") : null,
-      h("button", { class: "adm-link", type: "button", onclick: () => historyDialog("t:" + t.key, label) }, "History"));
-    const help = [t.plain ? "Plain text only (it sits inside a tooltip or a field)." : "", t.vars.length ? `Keep ${t.vars.map((v) => `{${v}}`).join(" and ")} where the module name or number goes.` : "", t.edited && t.updatedBy ? `Changed by ${t.updatedBy}, ${when(t.updatedAt)}.` : ""].filter(Boolean).join(" ");
-    return h("div", { class: "adm-field", "data-key": t.key }, h("div", { class: "adm-field__top" }, h("label", { for: id }, label), t.edited ? h("span", { class: "adm-pill adm-pill--edited" }, "Changed") : null, acts), inp, help ? h("p", { class: "adm-help" }, help) : null);
-  };
-  const textCard = texts.length ? h("section", { class: "adm-card" },
-    h("div", { class: "adm-card__h" }, h("h2", { class: "adm-h2" }, "Headings and text"), h("span", { class: "adm-small" }, `${texts.length} fields`)),
-    h("p", { class: "adm-help" }, "Simple HTML works here: <b>bold</b>, <br> for a new line, <a href=\"/contact/\">links</a>."),
-    Object.entries(bySec).map(([sec, list]) => h("div", { class: "adm-sect" }, h("h3", { class: "adm-h3" }, SECTION_NAMES[sec] || human(sec)), list.map(field))),
-    h("div", { class: "adm-save" }, saveMsg, saveBtn)) : null;
-  const blockCard = g.blocks.length ? h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, texts.length ? "Lists, cards and tables" : "Content"),
-    h("div", { class: "adm-blocks" }, g.blocks.map((b) => h("a", { class: "adm-blk", href: "#/block/" + encodeURIComponent(b.key) }, h("b", {}, b.label), b.help ? h("small", {}, b.help) : null, b.edited ? h("span", { class: "adm-pill adm-pill--edited" }, `Changed ${when(b.updatedAt)}`) : null)))) : null;
-  shell(name, crumbs(["Pages & content", "#/pages"], name), null,
-    h("div", { class: "adm-split" }, h("div", { class: "adm-grid" }, blockCard, textCard), prev.el));
-  if (focusKey) { const el = document.querySelector(`[data-key="${CSS.escape(focusKey)}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.querySelector("input,textarea")?.focus(); } }
 }
 
 /* ---------------- generic block editor ---------------- */
@@ -405,63 +844,7 @@ function uploader(done) {
   return zone;
 }
 
-/* ---------------- Google & SEO ---------------- */
-async function viewSeo(path) {
-  const { pages } = await api("/seo");
-  if (path) return seoEdit(pages.find((p) => p.path === path));
-  const lvl = { good: "Ready", ok: "Could be better", bad: "Needs attention" };
-  shell("Google & SEO", "How each page shows in Google", h("a", { class: "adm-btn adm-btn--ghost", href: "#/settings" }, "Search Console, Analytics, redirects"),
-    h("section", { class: "adm-card" },
-      h("p", { class: "adm-help" }, "Every page already has a sitemap entry, a canonical address, share cards and schema.org data. Here you set the Google title and description, hide a page from Google, or give it its own share picture."),
-      h("div", { class: "adm-tscroll" }, h("table", { class: "adm-table adm-table--stack" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Page"), h("th", {}, "Google title"), h("th", {}, "Status"))),
-        h("tbody", {}, pages.map((p) => h("tr", { "data-open": "", tabindex: "0", onclick: () => (location.hash = "#/seo/" + encodeURIComponent(p.path)), onkeydown: (e) => e.key === "Enter" && (location.hash = "#/seo/" + encodeURIComponent(p.path)) },
-          h("td", { "data-k": "main" }, h("b", {}, p.path), p.noindex ? h("small", { class: "adm-small" }, "  hidden from Google") : null),
-          h("td", {}, p.live.title, p.title ? h("small", { class: "adm-small" }, "  (custom)") : null),
-          h("td", {}, h("span", { class: "adm-pill adm-pill--" + p.check.level }, h("span", { class: "adm-dot adm-dot--" + p.check.level }), lvl[p.check.level])))))))));
-}
-function seoEdit(p) {
-  if (!p) return shell("Page not found", crumbs(["Google & SEO", "#/seo"]), null, h("p", {}, "This page is not in the site any more."));
-  const f = { title: p.title, description: p.description, noindex: p.noindex, ogImage: p.ogImage, canonical: p.canonical, focus: p.focus };
-  const serpT = h("b"), serpD = h("span"), cT = h("span", { class: "adm-count" }), cD = h("span", { class: "adm-count" }), tips = h("ul", { class: "adm-tips" });
-  const title = h("input", { class: "adm-in", id: "s-t", placeholder: p.defaults.title }), desc = h("textarea", { class: "adm-ta", id: "s-d", rows: 3, placeholder: p.defaults.description });
-  const focus = h("input", { class: "adm-in", id: "s-f", placeholder: "For example: attendance software" }), og = h("input", { class: "adm-in", id: "s-o", placeholder: "/assets/img/og-image.png" }), canon = h("input", { class: "adm-in", id: "s-c", placeholder: "https://sublimehr.com" + p.path });
-  const hide = h("input", { type: "checkbox", id: "s-h" });
-  title.value = f.title; desc.value = f.description; focus.value = f.focus; og.value = f.ogImage; canon.value = f.canonical; hide.checked = f.noindex;
-  const count = (el, n, lo, hi) => { el.textContent = `${n} characters (best ${lo} to ${hi})`; el.className = "adm-count " + (n >= lo && n <= hi ? "is-good" : "is-bad"); };
-  function upd() {
-    const t = title.value || p.defaults.title, d = desc.value || p.defaults.description, fw = focus.value.trim().toLowerCase();
-    serpT.textContent = t.length > 62 ? t.slice(0, 60) + "…" : t; serpD.textContent = d.length > 162 ? d.slice(0, 158) + "…" : d;
-    count(cT, t.length, 30, 60); count(cD, d.length, 120, 160);
-    const list = [];
-    if (t.length < 30) list.push("Make the title a little longer."); if (t.length > 60) list.push("Shorten the title so Google shows all of it.");
-    if (d.length < 120) list.push("Add a few words to the description."); if (d.length > 160) list.push("Shorten the description so Google shows all of it.");
-    if (!/sublime ?hr/i.test(t)) list.push("Put SublimeHR in the title.");
-    if (fw && !t.toLowerCase().includes(fw)) list.push(`Use the focus phrase "${focus.value}" in the title.`);
-    if (fw && !d.toLowerCase().includes(fw)) list.push(`Use the focus phrase "${focus.value}" in the description.`);
-    if (hide.checked) list.push("This page is hidden from Google and left out of the sitemap.");
-    tips.replaceChildren(...(list.length ? list : ["Looks good for Google."]).map((x) => h("li", {}, x)));
-    S.dirty = true;
-  }
-  [title, desc, focus, og, canon].forEach((x) => x.addEventListener("input", upd)); hide.onchange = upd;
-  upd(); S.dirty = false;
-  const btn = h("button", { class: "adm-btn adm-btn--go", type: "button", onclick: async () => {
-    btn.disabled = true;
-    try { await api("/seo", { method: "PUT", body: { path: p.path, title: title.value, description: desc.value, noindex: hide.checked, ogImage: og.value, canonical: canon.value, focus: focus.value } }); S.dirty = false; toast("Saved. The page is updated."); location.hash = "#/seo"; }
-    catch (e) { fail(e); btn.disabled = false; }
-  } }, "Save and publish");
-  shell(p.path, crumbs(["Google & SEO", "#/seo"], p.path), h("a", { class: "adm-btn adm-btn--ghost adm-btn--sm", href: p.path, target: "_blank", rel: "noopener" }, "Open page", svg("ext")),
-    h("div", { class: "adm-grid adm-grid--2" },
-      h("section", { class: "adm-card" },
-        h("div", { class: "adm-field" }, h("div", { class: "adm-field__top" }, h("label", { for: "s-t" }, "Google title"), cT), title, h("p", { class: "adm-help" }, "Empty uses the page's own title.")),
-        h("div", { class: "adm-field" }, h("div", { class: "adm-field__top" }, h("label", { for: "s-d" }, "Google description"), cD), desc),
-        h("div", { class: "adm-field" }, h("label", { class: "adm-label", for: "s-f" }, "Focus phrase (for the tips only)"), focus),
-        h("div", { class: "adm-field" }, h("div", { class: "adm-field__top" }, h("label", { for: "s-o" }, "Share picture"), h("span", { class: "adm-field__acts" }, h("button", { class: "adm-link", type: "button", onclick: () => mediaDialog((u) => { og.value = location.origin.replace(/:\d+$/, "") === location.origin ? u : u; upd(); }) }, "Choose photo"))), og, h("p", { class: "adm-help" }, "1200 × 630 works best on WhatsApp, LinkedIn and X.")),
-        h("div", { class: "adm-field" }, h("label", { class: "adm-label", for: "s-c" }, "Canonical address (rarely needed)"), canon),
-        h("label", { class: "adm-check" }, hide, "Hide this page from Google"),
-        h("div", { class: "adm-save" }, h("span", { class: "adm-save__msg" }, "Saved changes publish at once."), btn)),
-      h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "How it looks in Google"), h("div", { class: "adm-serp" }, h("small", {}, "sublimehr.com" + (p.path === "/" ? "" : " › " + p.path.replace(/^\/|\/$/g, "").replace(/\//g, " › "))), serpT, serpD), h("h3", { class: "adm-h3" }, "Checklist"), tips)));
-}
+
 
 /* ---------------- enquiries ---------------- */
 async function viewEnquiries(params) {
@@ -518,26 +901,7 @@ async function viewMedia() {
         h("button", { class: "adm-btn adm-btn--bad adm-btn--sm", type: "button", onclick: async () => { if (!confirm(`Delete ${f.name}? Pages that use it will show no picture.`)) return; try { await api("/media/" + encodeURIComponent(f.name), { method: "DELETE" }); toast("Photo deleted"); route(); } catch (e) { fail(e); } } }, "Delete"))))) : h("p", { class: "adm-empty" }, "Upload a photo, then pick it in any picture field."));
 }
 
-/* ---------------- settings, users, account, activity ---------------- */
-async function viewSettings() {
-  const { google, redirects } = await api("/settings");
-  const f = (id, label, val, help, ph) => { const i = h("input", { class: "adm-in", id, placeholder: ph || "" }); i.value = val || ""; return [i, h("div", { class: "adm-field" }, h("label", { class: "adm-label", for: id }, label), i, help ? h("p", { class: "adm-help" }, help) : null)]; };
-  const [gv, gvF] = f("st-g", "Google Search Console code", google.googleVerify, "The content of the google-site-verification tag Search Console gives you.");
-  const [bv, bvF] = f("st-b", "Bing Webmaster code", google.bingVerify);
-  const [ga, gaF] = f("st-a", "Google Analytics 4 ID", google.ga4, "Looks like G-XXXXXXXXXX. Leave empty for no analytics.", "G-");
-  const head = h("textarea", { class: "adm-ta", id: "st-h", rows: 4, placeholder: "<meta …> or <script …>" }); head.value = google.headCode || "";
-  const list = clone(redirects);
-  const rbox = h("div", { class: "adm-items" });
-  const drawR = () => rbox.replaceChildren(...list.map((x, i) => { const a = h("input", { class: "adm-in", placeholder: "/old-address/", "aria-label": "Old address", value: x.from }), b = h("input", { class: "adm-in", placeholder: "/new-address/", "aria-label": "New address", value: x.to }); a.oninput = () => (x.from = a.value); b.oninput = () => (x.to = b.value); return h("div", { class: "adm-prim" }, h("div", { class: "adm-row2" }, a, b), h("span", { class: "adm-tools" }, h("button", { type: "button", class: "is-bad", "aria-label": "Remove", onclick: () => { list.splice(i, 1); drawR(); } }, svg("trash")))); }), h("div", {}, h("button", { class: "adm-btn adm-btn--ghost adm-btn--sm", type: "button", onclick: () => { list.push({ from: "", to: "" }); drawR(); } }, "Add a redirect")));
-  drawR();
-  const btn = h("button", { class: "adm-btn adm-btn--go", type: "button", onclick: async () => { btn.disabled = true; try { await api("/settings", { method: "PUT", body: { google: { googleVerify: gv.value, bingVerify: bv.value, ga4: ga.value, headCode: head.value }, redirects: list } }); toast("Saved. The website is updated."); } catch (e) { fail(e); } btn.disabled = false; } }, "Save and publish");
-  shell("Site settings", "Google, analytics and redirects", h("a", { class: "adm-btn adm-btn--ghost", href: "#/block/site" }, "Company details"),
-    h("div", { class: "adm-grid adm-grid--2" },
-      h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "Google and Bing"), gvF, bvF, gaF,
-        h("div", { class: "adm-field" }, h("label", { class: "adm-label", for: "st-h" }, "Extra code in every page head"), head, h("p", { class: "adm-help" }, "For another verification tag or tracking script. Only paste code from a service you trust."))),
-      h("section", { class: "adm-card" }, h("h2", { class: "adm-h2" }, "Redirects"), h("p", { class: "adm-help" }, "Send an old or renamed address to a new one (permanent, 301). Both start with /."), rbox)),
-    h("div", { class: "adm-save" }, h("span", { class: "adm-save__msg" }, "Saved settings publish at once."), btn));
-}
+/* ---------------- users, account, activity ---------------- */
 async function viewUsers() {
   const { users } = await api("/users");
   const un = h("input", { class: "adm-in", id: "u-u", autocomplete: "off" }), nm = h("input", { class: "adm-in", id: "u-n" }), pw = h("input", { class: "adm-in", id: "u-p", type: "password", autocomplete: "new-password" });
@@ -571,20 +935,28 @@ async function viewActivity() {
     h("section", { class: "adm-card" }, list.length ? h("ul", { class: "adm-list" }, list.map((a) => h("li", {}, h("span", { class: "adm-list__main" }, h("b", {}, `${a.by} ${a.action}${a.target ? " " + a.target : ""}`), h("small", {}, (a.detail ? a.detail + " · " : "") + dateTime(a.at)))))) : h("p", { class: "adm-empty" }, "Nothing yet.")));
 }
 
+
 /* ---------------- router ---------------- */
 async function route() {
   if (!S.me) return renderLogin();
   const [path, query = ""] = location.hash.slice(1).split("?");
   const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  const qs = new URLSearchParams(query);
+  document.querySelectorAll("dialog.adm-dlg").forEach((d) => d.remove()); // a window belongs to the page it was opened on
   try {
+    await loadMods();
     if (!parts.length) await viewDashboard();
     else if (parts[0] === "pages") await viewPages();
-    else if (parts[0] === "page") await viewGroup(parts[1], new URLSearchParams(query).get("f"));
-    else if (parts[0] === "block") await viewBlock(parts[1]);
-    else if (parts[0] === "seo") await viewSeo(parts[1]);
+    else if (parts[0] === "modules") await viewModules();
+    else if (parts[0] === "edit") await viewEdit(parts[1], qs.get("tab"));
+    else if (parts[0] === "page") location.replace("#/pages");
+    else if (parts[0] === "block") { const p = placeOf(parts[1], "block"); if (p) location.replace(editHref(p.s, p.t.id)); else await viewBlock(parts[1]); }
+    else if (parts[0] === "seo") { const sc = parts[1] && screenForPath(parts[1]); if (sc) location.replace(editHref(sc, "seo")); else await viewSeo(); }
     else if (parts[0] === "enquiries") await viewEnquiries(query);
     else if (parts[0] === "media") await viewMedia();
-    else if (parts[0] === "settings") await viewSettings();
+    else if (parts[0] === "settings") await viewSettingsHub();
+    else if (parts[0] === "google-codes") await viewGoogleCodes();
+    else if (parts[0] === "redirects") await viewRedirects();
     else if (parts[0] === "users") await viewUsers();
     else if (parts[0] === "account") viewAccount();
     else if (parts[0] === "activity") await viewActivity();

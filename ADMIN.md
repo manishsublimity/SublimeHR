@@ -31,18 +31,25 @@ server/index.mjs (Express) ── /admin (panel) ── /admin/api ── /api (
 
 ## The panel
 
+The rail is grouped the way an editor thinks: **Content** (Pages, Software modules, FAQs, Photos), **Menus** (Header menu, Footer menu), **Inbox** (Enquiries) and **Settings** (Site settings, Google & SEO, Link redirection, Users, Activity log).
+
 | Screen | What it does |
 |---|---|
-| Dashboard | Unread enquiries, enquiries over 7/30/90/365 days with a daily chart and per-form totals, pages ready for Google, fields changed, recent changes, last publish |
-| Pages & content | One card per page (Home, Module pages, Industries, Pricing, Integrations, Contact, About, Custom development, FAQ, Book a demo, Get pricing, Features, Header & footer, Forms, Site settings, Privacy & terms, Page not found), plus search across every text |
-| Page editor | Every text of the page grouped by section, next to a live preview (desktop or phone) that reloads after saving. Changed fields are marked, each has "Use original" and "History" |
-| Block editor | Lists, cards and tables: add, duplicate, move, remove, icon picker, colour picker, photo picker, history with restore, reset to original |
-| Google & SEO | Per page: Google title and description with a Google preview and character counters, focus phrase tips, share picture, canonical, hide from Google (also leaves the sitemap) |
+| Dashboard | Unread enquiries, enquiries over 7/30/90/365 days with a daily chart and per-form totals, pages ready for Google, drafts waiting to be published, latest changes, last publish |
+| Pages | A table of every page: number, name and address, what you change there, status (Live or Draft waiting), Edit and View. Search finds any text on the website and opens the right page and section |
+| Page editor | The page's sections as tabs **in the order they appear on the website** (Home: Banner, Industry stories, Dashboard, Industry rhythm, Phone walkthrough, One day, Try it live, Flip cards, Role screens, Modules, Why SublimeHR, Numbers, Ask Subi, Closing band, Subi & sound). Each tab starts with one plain sentence about the section, then fields with human labels and help ("Main title", "Job titles of the seven people", "What it says"). Lists are numbered cards with move, duplicate and remove; lists of short lines are one per line; icons, colours and photos have pickers; comparison cells are Tick, Dash or Words. Buttons: View page, Preview (desktop or phone), History (every field of the page), Back to the original, Save draft, Publish changes |
+| Google & sharing (right of each page) | **Google**: preview, checks (title and description length, brand, focus keyword), focus keyword, SEO title and meta description with length meters. **Social sharing**: share card preview, title, description and picture for Facebook, WhatsApp and LinkedIn, and separate X fields that fall back to them. **Search rules** (this page only): hide from Google, do not follow links, no text under the title, keep pictures out of Google Images, no saved copy, no share preview. **Advanced**: keywords, canonical address |
+| Software modules | The ten module pages, each with its own editor (Banner, Problem & solution, Features, Before & after, Capabilities, Live demo or Flip cards, Where it shines, FAQs), plus the headings all module pages share. A module screen saves only its own module, so two people can work on two modules at once |
+| Drafts | Save draft keeps changes without touching the website; the page shows "Draft waiting" and the dashboard lists it. Publish changes puts the draft and anything new live in one step; Throw away the draft drops it |
+| Header menu / Footer menu | Menu bar words and drop-downs; text under the footer logo, link columns (drag order with the arrows), legal links |
+| Google & SEO | Ready / could be better / needs attention for every page, how it shows in Google, what to improve, and an Improve button that opens the page's Google panel |
 | Enquiries | Every form entry (Book a demo, Get a quote, Contact) with search, form and status filters, detail view, status, team notes, reply by email / WhatsApp / call, Excel (CSV) download |
 | Photos | Upload by drag and drop (PNG, JPG, WebP, GIF, AVIF, SVG up to 10 MB), copy address, delete. Stored in MongoDB GridFS and copied to `dist/uploads` on build |
-| Site settings | Search Console and Bing codes, Google Analytics 4 ID, extra head code, 301 redirects |
+| Site settings | Cards for Company details, Forms, Google & SEO, Google codes & analytics, Link redirection, Header menu, Footer menu, Photos, Users, Activity log, Lists for apps |
 | Users | Admins (everything) and editors (content, photos, SEO, enquiries); block or delete |
-| Activity | Who changed what and when |
+| Activity log | Who changed, drafted, published or reset what, and when |
+
+What each editor screen shows (pages, tabs, labels, help) is written in `admin/schema.js`. To show a new field, add one line there: `T("key", "Label", "help")` for a text or `B("key", "Label", "help", shape)` for a list or object.
 
 Security: scrypt passwords, signed HttpOnly SameSite cookie, sign-in locked for 15 minutes after 5 failures, password change signs out other devices, the panel is `noindex` and never cached.
 
@@ -68,4 +75,5 @@ Run `npm start` on any Node host (VPS with pm2, Render, Railway) with `.env` set
 
 - Text: `t("page.section.name", "Default text")` inside a template.
 - Block: `c("page.section", [ ...default data ], { label: "Name in the panel", group: "Page name", help: "One line for the editor" })`.
-- Run `node build.mjs`; the registry in MongoDB updates itself and the field shows up in the panel.
+- Run `node build.mjs`; the registry in MongoDB updates itself.
+- Add the field to its page and tab in `admin/schema.js` so editors see it with a plain label.

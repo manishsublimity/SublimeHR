@@ -437,7 +437,8 @@ export function home2(path = "/") {
 <title>${S.title}</title>
 <meta name="description" content="${S.description}">
 <link rel="canonical" href="${S.canonical || site.url + path}">
-<meta name="robots" content="${path === "/" && !S.noindex ? "index, follow, max-image-preview:large, max-snippet:-1" : "noindex, nofollow"}">${S.ogImage ? `\n<meta property="og:image" content="${S.ogImage}">` : ""}
+<meta name="robots" content="${path === "/" ? S.robots(S.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1") : "noindex, nofollow"}">${S.keywords}
+${S.social({ url: site.url + path, image: site.url + site.ogImage })}
 <meta name="theme-color" content="${industries[0].color}">
 <link rel="icon" type="image/png" href="${site.logo}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

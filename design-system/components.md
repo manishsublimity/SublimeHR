@@ -29,7 +29,15 @@ Same tokens as the site: Unbounded headings, Figtree body, ink rail, `--world` b
 | Save bar | `.adm-save` | sticky at the bottom of the card: status text + primary button |
 | Table | `.adm-table` (`--stack` turns rows into cards under 768px) | |
 | Google preview | `.adm-serp` | address, blue title, grey description |
-| Dialog | `.adm-dlg` | history, icon picker, photo picker, enquiry detail |
+| Dialog | `.adm-dlg` | history, icon picker, photo picker, enquiry detail; `--wide` (1200px) for the page preview |
+| Rail groups | `.adm-nav__lbl` | sentence-case group label (Content, Menus, Inbox, Settings) above its 44px rows |
+| Page editor | `.adm-ed` (`--solo` without the Google panel) | content card left, 400px Google & sharing panel right (sticky); one column under 1280px; solo screens max 880px |
+| Section tabs | `.adm-tabs`, `.adm-tab`, `.adm-tabsel` | 36px pills in page order, current one ink; under 768px a select replaces them; each tab opens with `.adm-tababout` (paper box, one plain sentence) |
+| Field group | `.adm-group` (fieldset) | 16px inner radius with one 4px corner, 16px padding, legend as label |
+| Row editor | `.adm-item` + `.adm-item__n` + `.adm-rowgrid` | numbered title row; body is a grid of fields, 220px minimum per column |
+| Google & sharing | `.adm-seo`, `.adm-seo__sec`, `.adm-checks`, `.adm-meter`, `.adm-share`, `.adm-rule` | collapsible sections (Google, Social sharing, Search rules, Advanced); 4px length meter (mint in range, sun short, coral-red long); share card 1200 × 630; rules are a 22px checkbox with a bold line and one help line |
+| Pages table | `.adm-ptable` | number, page name + address, what you change, status pill, Edit (primary) and View |
+| Picture field | `.adm-imgpick`, `.adm-thumb` | 64 × 44 thumbnail (8px radius) next to the address and Choose photo |
 
 ## Known component debts
 - Button variants (17) do not map to the 3-size scale yet.

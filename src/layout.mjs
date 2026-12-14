@@ -56,22 +56,10 @@ function head({ title, description: desc0, path, ld = [], noindex: ni0 = false }
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${S.canonical || abs(path)}">
-<meta name="robots" content="${noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1"}">
+<meta name="robots" content="${S.robots(noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1")}">${S.keywords}
 <meta name="theme-color" content="#FFFFFF">
 <meta name="author" content="SublimeHR">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="SublimeHR">
-<meta property="og:title" content="${esc(full)}">
-<meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${abs(path)}">
-<meta property="og:image" content="${S.ogImage || abs(site.ogImage)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(full)}">
-<meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${S.ogImage || abs(site.ogImage)}">
+${S.social({ url: abs(path), image: abs(site.ogImage), esc })}
 <link rel="icon" type="image/png" href="/assets/img/sublimehr-logo.png">
 <link rel="apple-touch-icon" href="/assets/img/sublimehr-logo.png">
 <link rel="manifest" href="/site.webmanifest">

@@ -56,7 +56,8 @@ function head(m, path, description, title) {
 <title>${esc(S.title)}</title>
 <meta name="description" content="${esc(S.description)}">
 <link rel="canonical" href="${S.canonical || site.url + path}">
-<meta name="robots" content="${S.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1"}">${S.ogImage ? `\n<meta property="og:image" content="${S.ogImage}">` : ""}
+<meta name="robots" content="${S.robots(S.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1")}">${S.keywords}
+${S.social({ url: site.url + path, image: site.url + site.ogImage })}
 <meta name="theme-color" content="#3558F5">
 <link rel="icon" type="image/png" href="${site.logo}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
