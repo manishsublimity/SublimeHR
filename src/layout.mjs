@@ -1,4 +1,6 @@
 import { site, modules } from "./data.mjs";
+import { t, seo, headExtra } from "./cms.mjs";
+import { footCols, footLegal } from "./home2.mjs";
 import { icon } from "./icons.mjs";
 import { navMenu, themeFab } from "./navparts.mjs";
 
@@ -41,8 +43,9 @@ export const crumbLd = (trail) => ({ "@type": "BreadcrumbList", itemListElement:
 
 
 /* ---------------- Head ---------------- */
-function head({ title, description, path, ld = [], noindex = false }) {
-  const full = path === "/" ? title : `${title} | SublimeHR`;
+function head({ title, description: desc0, path, ld = [], noindex: ni0 = false }) {
+  const S = seo(path, path === "/" ? title : `${title} | SublimeHR`, desc0);
+  const full = S.title, description = S.description, noindex = ni0 || S.noindex;
   const graph = { "@context": "https://schema.org", "@graph": [orgLd, websiteLd, ...ld] };
   return `<!doctype html>
 <html lang="en" class="no-js">
@@ -52,7 +55,7 @@ function head({ title, description, path, ld = [], noindex = false }) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${abs(path)}">
+<link rel="canonical" href="${S.canonical || abs(path)}">
 <meta name="robots" content="${noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1"}">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="author" content="SublimeHR">
@@ -61,14 +64,14 @@ function head({ title, description, path, ld = [], noindex = false }) {
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${abs(path)}">
-<meta property="og:image" content="${abs(site.ogImage)}">
+<meta property="og:image" content="${S.ogImage || abs(site.ogImage)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(full)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${abs(site.ogImage)}">
+<meta name="twitter:image" content="${S.ogImage || abs(site.ogImage)}">
 <link rel="icon" type="image/png" href="/assets/img/sublimehr-logo.png">
 <link rel="apple-touch-icon" href="/assets/img/sublimehr-logo.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -85,7 +88,7 @@ function head({ title, description, path, ld = [], noindex = false }) {
 <link rel="stylesheet" href="/assets/css/system.css?v=${V}">
 <link rel="stylesheet" href="/assets/css/mobile.css?v=${V}">
 <link rel="stylesheet" href="/assets/css/cast.css?v=${V}">
-<link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt">
+<link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt">${headExtra()}
 <script>try{if(sessionStorage.getItem("shr-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-skip")}catch(e){}</script>
 <script type="application/ld+json">${JSON.stringify(graph)}</script>
 </head>`;
@@ -114,15 +117,12 @@ function footer() {
     <div class="foot2__grid">
       <div class="foot2__about">
         <a class="brand2" href="/" aria-label="SublimeHR home"><img src="${site.logo}" alt="SublimeHR logo" width="38" height="34" loading="lazy"><span>Sublime<b>HR</b></span></a>
-        <p>Powering your worklife: attendance, leave, payroll and self-service in one friendly platform.</p>
-        <div class="foot2__contact"><a href="${site.phoneHref}"><i>${icon("call")}</i><span><small>Call us</small><b>${site.phone}</b></span></a><a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${icon("message")}</i><span><small>WhatsApp</small><b>Chat with us</b></span></a></div>
+        <p>${t("footer.about2", "Powering your worklife: attendance, leave, payroll and self-service in one friendly platform.")}</p>
+        <div class="foot2__contact"><a href="${site.phoneHref}"><i>${icon("call")}</i><span><small>${t("footer.callLabel", "Call us")}</small><b>${site.phone}</b></span></a><a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${icon("message")}</i><span><small>${t("footer.waLabel", "WhatsApp")}</small><b>${t("footer.waText", "Chat with us")}</b></span></a></div>
       </div>
-      ${col("Product", [["Features", "/features/"], ["Pricing", "/pricing/"], ["Integrations", "/integrations/"], ["Mobile app", "/software/mobile-workforce/"], ["Custom development", "/custom-development/"]])}
-      ${col("Software", [["Attendance", "/software/attendance-management/"], ["Payroll", "/software/payroll/"], ["Leave", "/software/leave-management/"], ["Self service", "/software/employee-self-service/"], ["HR analytics", "/software/reports-analytics/"]])}
-      ${col("Industries", [["Manufacturing", "/industries/#manufacturing"], ["Healthcare", "/industries/#healthcare"], ["IT &amp; Software", "/industries/#it-software"], ["Retail", "/industries/#retail"], ["Hospitality", "/industries/#hospitality"]])}
-      ${col("Company", [["About", "/about/"], ["FAQ", "/faq/"], ["Contact", "/contact/"], ["Book a demo", "/book-demo/"]])}
+      ${footCols().map(([h, l]) => col(h, l)).join("\n      ")}
     </div>
-    <div class="foot2__bar"><span>&copy; <span data-year>2026</span> SublimeHR. All rights reserved.</span><nav aria-label="Legal"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/sitemap.xml">Sitemap</a></nav></div>
+    <div class="foot2__bar"><span>&copy; <span data-year>2026</span> SublimeHR. ${t("footer.rights", "All rights reserved.")}</span><nav aria-label="Legal">${footLegal()}</nav></div>
   </div>
   <div class="foot2__word" aria-hidden="true">SublimeHR</div>
 </footer>

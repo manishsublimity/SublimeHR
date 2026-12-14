@@ -13,6 +13,24 @@ Reuse before you build. A repeated section is the same class everywhere, variant
 | Lamp (day / night) | `.lamp`, `static/assets/js/lamp.js` | fixed top right; unique class prefix `lamp__`, `lfx`; never reuse `nudge`, `menu`, `go` | every page |
 | Subi guide | `[data-guide]` | bottom right, bubble, menu | every page |
 
+## Admin panel (`/admin`, `admin/admin.css`, every class prefixed `adm-`)
+
+Same tokens as the site: Unbounded headings, Figtree body, ink rail, `--world` blue for the current item and primary buttons, sun yellow for "changed" and unread counts, 28px radius with one 8px corner, pill buttons 52 / 44 / 36, spacing 4 to 96. Panel background is paper `#F5F7FC`.
+
+| Component | Class | Anatomy |
+|---|---|---|
+| Shell | `.adm-shell`, `.adm-rail`, `.adm-top`, `.adm-main` | 264px ink rail (brand, nav 44px rows, user + links at the bottom); under 1024px a 56px ink top bar opens the rail as a drawer |
+| Page head | `.adm-head` | breadcrumb, H1, actions on the right |
+| Card | `.adm-card` | white, 24px padding, stack gap 16px |
+| Stat | `.adm-stat` (+ `--sun`, `--mint`, `--lilac`) | number, label, one line of context |
+| Editor split | `.adm-split`, `.adm-prev` | form left, sticky live preview right (desktop / phone toggle); stacks under 1280px |
+| Field | `.adm-field`, `.adm-in`, `.adm-ta`, `.adm-sel` | label row with actions, 44px input; changed value gets `.is-edited` (sun border) |
+| List item editor | `.adm-item` (details), `.adm-tools` | title row with move, duplicate, remove (36px); body holds nested fields |
+| Save bar | `.adm-save` | sticky at the bottom of the card: status text + primary button |
+| Table | `.adm-table` (`--stack` turns rows into cards under 768px) | |
+| Google preview | `.adm-serp` | address, blue title, grey description |
+| Dialog | `.adm-dlg` | history, icon picker, photo picker, enquiry detail |
+
 ## Known component debts
 - Button variants (17) do not map to the 3-size scale yet.
 - Hero scene stage, demos (`dmx__*`) and form pages each carry their own card radius and padding.

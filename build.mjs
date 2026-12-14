@@ -1,10 +1,28 @@
 // Static site generator for SublimeHR. Run: node build.mjs  → outputs ./dist
-import { mkdirSync, writeFileSync, rmSync, cpSync } from "node:fs";
+// The content comes from MongoDB (what the admin panel saved) laid over the defaults in src/. With no database
+// (or with --no-db) the code defaults are used, so the output is the same as before the CMS existed.
+import { mkdirSync, writeFileSync, rmSync, cpSync, createWriteStream } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { site, modules, faqs, plans, industries } from "./src/data.mjs";
-import * as P from "./src/pages.mjs";
-import { home2 } from "./src/home2.mjs";
+import { pipeline } from "node:stream/promises";
+import { setCms, registry } from "./src/cms.mjs";
+
+let DB = null, snap = {};
+if (!process.argv.includes("--no-db")) {
+  try {
+    DB = await import("./server/db.mjs");
+    await DB.connect({ timeout: 2500 });
+    snap = await DB.loadSnapshot();
+  } catch (e) {
+    console.warn("MongoDB not reachable, building from the code defaults (" + (e.code || e.message).toString().slice(0, 80) + ")");
+    DB = null;
+  }
+}
+setCms(snap);
+// the templates read the CMS while they load, so they are imported after it is filled
+const { site, modules, faqs, plans, industries } = await import("./src/data.mjs");
+const P = await import("./src/pages.mjs");
+const { home2 } = await import("./src/home2.mjs");
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, "dist");
@@ -35,12 +53,13 @@ for (const [path, html] of routes) {
   writeFileSync(file, html);
 }
 writeFileSync(join(out, "404.html"), P.notFound());
+const hidden = new Set(Object.entries(snap.seo || {}).filter(([, v]) => v.noindex).map(([p]) => p));
 const today = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${routes.map(([p, , pr]) => `  <url><loc>${site.url}${p}</loc><lastmod>${today}</lastmod><priority>${pr.toFixed(1)}</priority></url>`).join("\n")}
+${routes.filter(([p]) => !hidden.has(p)).map(([p, , pr]) => `  <url><loc>${site.url}${p}</loc><lastmod>${today}</lastmod><priority>${pr.toFixed(1)}</priority></url>`).join("\n")}
 </urlset>
 `
 );
@@ -114,4 +133,15 @@ writeFileSync(
   )
 );
 
-console.log(`Built ${routes.length + 1} pages → dist/`);
+// redirects for static hosts (Netlify / Cloudflare Pages format); the Node server applies them itself
+if (snap.redirects?.length) writeFileSync(join(out, "_redirects"), snap.redirects.filter((r) => r.from && r.to).map((r) => `${r.from} ${r.to} 301`).join("\n") + "\n");
+
+if (DB) {
+  // photos uploaded in the panel, so dist/ also works on a static host
+  const files = await DB.col("media.files").find().toArray();
+  if (files.length) mkdirSync(join(out, "uploads"), { recursive: true });
+  for (const fl of files) await pipeline(DB.media().openDownloadStream(fl._id), createWriteStream(join(out, "uploads", fl.filename)));
+  await DB.saveRegistry(registry());
+  await DB.close();
+}
+console.log(`Built ${routes.length + 1} pages → dist/${DB ? " (content from MongoDB)" : ""}`);

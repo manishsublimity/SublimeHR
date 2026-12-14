@@ -40,6 +40,10 @@ Home, Features, 10 module pages (`/software/<slug>/`), Industries, Pricing, Inte
 - **Forms:** validated in the browser. With `formEndpoint` set in `src/data.mjs` they post JSON to the Apps Script (Sheet, email to the team, unread alerts); while it is empty they open WhatsApp with the details.
 - **Motion:** `prefers-reduced-motion` is respected.
 
+## Admin panel (CMS)
+
+All content, Google titles, photos and form enquiries are editable at `/admin`, stored in MongoDB. Run `npm install`, copy `.env.example` to `.env`, `npm run db:seed`, then `npm start` (http://localhost:4330/admin). Full guide: `ADMIN.md`.
+
 ## Working rules
 
 See `CLAUDE.md`. In short: commit on the `production` branch, push only when asked, read `design-system/` before touching a section, keep class names unique per component, and do not change approved designs unless asked.

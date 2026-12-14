@@ -1,5 +1,7 @@
-// Single source of content for the whole site.
-export const site = {
+// Single source of content for the whole site. Every block goes through c(), so the admin panel can edit it.
+import { c } from "./cms.mjs";
+
+export const site = c("site", {
   name: "SublimeHR",
   url: "https://sublimehr.com",
   appUrl: "app.sublimehr.com",
@@ -16,9 +18,9 @@ export const site = {
   formEndpoint: "https://script.google.com/macros/s/AKfycbyXO9oDTRwH46CdIjpbqpVo-r-ZKRbZSyYzHUZTtqidSEf8_3-hM3QdTITuslqHk3VAnA/exec",
   logo: "/assets/img/sublimehr-logo.png",
   ogImage: "/assets/img/og-image.png"
-};
+}, {"label":"Company details","group":"Site settings","help":"Name, phone, WhatsApp, logo and the form address used on every page."});
 
-export const modules = [
+export const modules = c("modules", [
   {
     slug: "employee-management",
     name: "Employee Management",
@@ -451,9 +453,9 @@ export const modules = [
       ["Does it work across branches?", "Yes. Visitor policies and logs can be configured per branch."]
     ]
   }
-];
+], {"label":"Software modules","group":"Module pages","help":"The ten module pages: name, tagline, problem, solution, benefits, features, use cases and FAQ.","title":"name"});
 
-export const reports = [
+export const reports = c("reports", [
   ["Event Sheet Report", "Legacy timesheet / event log view"],
   ["Timesheet Report", "Modern timesheet with audit support"],
   ["Attendance Report", "Attendance overview & corrections"],
@@ -467,9 +469,9 @@ export const reports = [
   ["Visitor Timesheet", "Visitor attendance records"],
   ["Biometrics / Registration", "Device enrollment status"],
   ["Late Coming Report", "Late arrival analysis"]
-];
+], {"label":"Built-in reports","group":"Module pages","cols":["Report","What it shows"]});
 
-export const glance = [
+export const glance = c("glance", [
   {
     id: "admin",
     title: "Admin / HR Panel",
@@ -526,25 +528,25 @@ export const glance = [
       "Mobile app permission layer"
     ]
   }
-];
+], {"label":"Platform at a glance","group":"Module pages","title":"title"});
 
-export const why = [
+export const why = c("why", [
   ["globe", "Built for every workforce", "Office, remote, hybrid, shift-based and field teams, one platform for all."],
   ["sliders", "Configuration over customization", "A rules engine handles most business logic without a single line of code."],
   ["heart", "Employee-first experience", "Modern web and native mobile apps that employees adopt."],
   ["shield", "Security built in", "MFA, tenant isolation, feature-level access control and full audit trails."],
   ["rocket", "Rapid implementation", "Go live in days, with white-glove data migration."],
   ["code", "Custom development, built in", "Have a unique workflow? We build to fit, and it scales with you."]
-];
+], {"label":"Why SublimeHR","group":"Home page","cols":["Icon","Title","Text"]});
 
-export const highlights = [
+export const highlights = c("highlights", [
   ["globe", "English & Arabic", "Full RTL/LTR interface for teams across MENA and beyond."],
   ["layers", "Multi-tenant SaaS", "Isolated data per company, subdomain and branch."],
   ["building", "Multi-branch ready", "Branch-level policies, holidays and reporting out of the box."],
   ["palette", "Your branding", "Custom themes, logos and dashboards per tenant."]
-];
+], {"label":"Highlights","group":"Module pages","cols":["Icon","Title","Text"]});
 
-export const industries = [
+export const industries = c("industries", [
   {
     id: "manufacturing", name: "Manufacturing", icon: "factory",
     blurb: "Shift-based operations, thousands of shop-floor workers, biometric complexity, and strict compliance rules.",
@@ -599,9 +601,9 @@ export const industries = [
     how: ["GPS-anchored punches for every site crew", "Contractor and visitor tracking on site", "Site-wise attendance and payroll reports"],
     modules: ["mobile-workforce", "visitor-management", "payroll"]
   }
-];
+], {"label":"Industries","group":"Industries page","title":"name","help":"The industries page cards and the modules recommended for each."});
 
-export const integrations = [
+export const integrations = c("integrations", [
   { group: "Productivity", items: [["G", "Google Workspace", "Sync users, calendars, and single sign-on."], ["M", "Microsoft 365", "Sync Azure AD identities and Outlook calendars."]] },
   { group: "Communication", items: [["S", "Slack", "Approvals, alerts, and DM notifications in Slack."], ["T", "Microsoft Teams", "Bring HR workflows into your Teams channels."], ["Z", "Zoom", "Schedule interviews and 1-on-1s directly."]] },
   { group: "Hardware", items: [["B", "Biometric Devices", "Fingerprint, RFID, and facial-recognition devices."]] },
@@ -609,9 +611,9 @@ export const integrations = [
   { group: "Accounting", items: [["Q", "QuickBooks", "Sync payroll journals to your books."], ["T", "Tally", "Push payroll data into Tally with a click."]] },
   { group: "ERP", items: [["S", "SAP ERP", "Bidirectional sync with your enterprise systems."], ["O", "Oracle ERP", "Employee and payroll sync into Oracle."]] },
   { group: "Security", items: [["O", "Okta / SAML SSO", "Single sign-on over SAML."]] }
-];
+], {"label":"Integrations","group":"Integrations page","title":"group","cols":["Logo letter","Name","Text"]});
 
-export const plans = [
+export const plans = c("plans", [
   {
     name: "Starter", price: "$4", unit: "per user / month",
     desc: "For small teams getting HR right from day one.",
@@ -633,9 +635,9 @@ export const plans = [
     includes: "Everything in Professional, plus:",
     items: ["Unlimited users & branches", "Custom development", "SSO / SAML authentication", "Custom integrations & APIs", "Advanced reporting & analytics", "Dedicated success manager", "24/7 premium support"]
   }
-];
+], {"label":"Pricing plans","group":"Pricing page","title":"name"});
 
-export const compare = [
+export const compare = c("compare", [
   ["Employees", "Up to 50", "Unlimited", "Unlimited"],
   ["Core HR & employee database", 1, 1, 1],
   ["Attendance & leave management", 1, 1, 1],
@@ -651,9 +653,9 @@ export const compare = [
   ["Custom integrations & APIs", 0, 0, 1],
   ["Custom development", 0, 0, 1],
   ["Support", "Email", "Priority", "24/7 premium + success manager"]
-];
+], {"label":"Plan comparison table","group":"Pricing page","cols":["Feature","Starter","Professional","Enterprise"],"help":"1 = included (tick), 0 = not included, or any text."});
 
-export const customAreas = [
+export const customAreas = c("customAreas", [
   ["workflow", "Custom Approval Workflows", "Multi-level, delegated, conditional or matrix approvals, mirror your org chart exactly."],
   ["form", "Bespoke Forms", "Dynamic forms for anything from field surveys to grievance intake."],
   ["dollar", "Payroll Rules", "State-specific taxation, custom shift premiums, industry-specific pay heads."],
@@ -663,16 +665,16 @@ export const customAreas = [
   ["dashboard", "Custom Dashboards", "Role-specific dashboards for CEOs, plant heads, HR ops, and finance."],
   ["split", "Department Logic", "Different rules per department, plant, brand, or subsidiary, all in one system."],
   ["cpu", "AI & Automation", "Automated regularization, anomaly detection, predictive attrition alerts."]
-];
+], {"label":"Custom development areas","group":"Custom development page","cols":["Icon","Title","Text"]});
 
-export const process = [
+export const process = c("process", [
   ["Discovery", "We understand your workflows and constraints in depth."],
   ["Design & Estimate", "Detailed solution design with timeline and fixed pricing."],
   ["Build & Test", "Iterative build with sprint demos every 2 weeks."],
   ["Launch & Support", "Go live with training, docs, and ongoing support."]
-];
+], {"label":"Custom development process","group":"Custom development page","cols":["Step","Text"]});
 
-export const faqs = [
+export const faqs = c("faqs", [
   {
     id: "getting-started", title: "Getting Started", icon: "rocket",
     items: [
@@ -773,9 +775,9 @@ export const faqs = [
       ["Does the mobile app support offline mode?", "The mobile app queues punches when offline and syncs automatically once the device reconnects."]
     ]
   }
-];
+], {"label":"FAQ groups","group":"FAQ page","title":"title","cols":["Question","Answer"]});
 
-export const homeFaqIds = [
+export const homeFaqIds = c("homeFaqIds", [
   "What is SublimeHR?",
   "Who is SublimeHR built for?",
   "How quickly can we go live?",
@@ -784,7 +786,7 @@ export const homeFaqIds = [
   "Can employees punch in from mobile?",
   "Is payroll integrated with attendance?",
   "How is SublimeHR priced?"
-];
+], {"label":"Questions shown on the home page","group":"FAQ page","help":"Exact questions from the FAQ groups, in order."});
 
 export function findFaq(q) {
   for (const g of faqs) for (const [qq, a] of g.items) if (qq === q) return [qq, a];

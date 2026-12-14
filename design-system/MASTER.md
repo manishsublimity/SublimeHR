@@ -44,6 +44,7 @@ Max two families (Unbounded for headings, Figtree for everything else). Paragrap
 - `--ink` #14213D (text, primary buttons), `--ink2` #46526B (secondary text).
 - `--world` and `--on` change with the industry (it #3558F5, hospital #0E9F8A, retail #F2593B, factory #FFB81F with dark text, school #7A4DF0, hotel #0B8FB5, construction #A66A2B, logistics #2F9E44, restaurant #D6336C, bank #2B2F77).
 - Problem colour #D6336C, caution yellow #FFD05A.
+- Admin panel only: paper background #F5F7FC, hairlines #DEE3EF and #C9D0E2, inner radius 16px with one 8px corner for nav rows, fields and small items (the 28px / 8px signature stays on cards).
 - Contrast: body text 4.5:1, large text 3:1. Check every text and icon in dark mode.
 - Dark mode today is made by inverting sections. Coloured cards are put back with `.dk-undo`. A real token-based dark mode is on the to-do list.
 
