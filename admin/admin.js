@@ -635,10 +635,11 @@ async function viewGoogleCodes() {
   const [gv, gvF] = f("st-g", "Google Search Console code", google.googleVerify, "The content of the google-site-verification tag Search Console gives you.");
   const [bv, bvF] = f("st-b", "Bing Webmaster code", google.bingVerify);
   const [ga, gaF] = f("st-a", "Google Analytics 4 ID", google.ga4, "Looks like G-XXXXXXXXXX. Leave empty for no analytics.", "G-");
+  const [mp, mpF] = f("st-m", "Meta (Facebook) Pixel ID", google.metaPixel, "The dataset / Pixel ID from Meta Events Manager, only digits. Leave empty for no Meta tracking. Form leads also go to Meta from the server (Conversions API): see backend/README.md.", "1874202130376419");
   const head = h("textarea", { class: "adm-ta", id: "st-h", rows: 4, placeholder: "<meta …> or <script …>" }); head.value = google.headCode || "";
-  const btn = h("button", { class: "adm-btn adm-btn--go", type: "button", onclick: async () => { btn.disabled = true; try { await api("/settings", { method: "PUT", body: { google: { googleVerify: gv.value, bingVerify: bv.value, ga4: ga.value, headCode: head.value }, redirects } }); toast("Saved. The website is updated."); } catch (e) { fail(e); } btn.disabled = false; } }, "Save and publish");
+  const btn = h("button", { class: "adm-btn adm-btn--go", type: "button", onclick: async () => { btn.disabled = true; try { await api("/settings", { method: "PUT", body: { google: { googleVerify: gv.value, bingVerify: bv.value, ga4: ga.value, metaPixel: mp.value, headCode: head.value }, redirects } }); toast("Saved. The website is updated."); } catch (e) { fail(e); } btn.disabled = false; } }, "Save and publish");
   shell("Google codes & analytics", crumbs(["Site settings", "#/settings"], "Verification and tracking"), null,
-    h("section", { class: "adm-card adm-narrow" }, gvF, bvF, gaF,
+    h("section", { class: "adm-card adm-narrow" }, gvF, bvF, gaF, mpF,
       fieldWrap("Extra code in every page head", "st-h", head, { help: "For another verification tag or tracking script. Only paste code from a service you trust." }),
       h("div", { class: "adm-save" }, h("span", { class: "adm-save__msg" }, "Saved settings publish at once."), btn)));
 }

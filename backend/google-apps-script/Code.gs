@@ -34,7 +34,13 @@ var CONFIG = {
   MAX_PER_EMAIL_PER_HOUR: 5,         // simple rate limit
   // Optional instant phone ping through Telegram (leave empty to skip). See backend/README.md.
   TELEGRAM_BOT_TOKEN: "",
-  TELEGRAM_CHAT_ID: ""
+  TELEGRAM_CHAT_ID: "",
+  // Meta Conversions API: every saved lead is also sent to Meta as a "Lead" event.
+  // The access token is NOT kept here: put it in Project Settings → Script Properties as META_CAPI_TOKEN.
+  // Optional property META_TEST_EVENT_CODE (from Events Manager → Test events) while testing.
+  META_DATASET_ID: "1874202130376419",
+  META_API_VERSION: "v23.0",
+  SITE_URL: "https://sublimehr.com"
 };
 
 var STATUSES = ["New", "Read", "In progress", "Won", "Lost", "Spam"];
@@ -94,6 +100,7 @@ function doPost(e) {
     try { notifyTeam_(form, data, saved); } catch (err) { console.error("notify failed: " + err); }
     try { telegram_("New " + form.label + " " + saved.id + "\n" + data.name + (data.company ? " (" + data.company + ")" : "") + "\n" + data.phone + "\n" + (data.message || "").slice(0, 200) + "\n" + saved.link); } catch (err2) { console.error("telegram failed: " + err2); }
     if (CONFIG.SEND_CONFIRMATION_TO_LEAD) { try { confirmLead_(form, data); } catch (err3) { console.error("confirmation failed: " + err3); } }
+    try { metaLead_(form, data, saved); } catch (err5) { console.error("meta capi failed: " + err5); }
 
     return json_({ ok: true });
   } catch (err4) {
@@ -209,6 +216,58 @@ function safe_(v) {
 
 function esc_(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// ===== Meta Conversions API ==================================================
+// Sends the lead to Meta with the same event_id the browser Pixel used, so Meta counts it once.
+// Personal data is SHA-256 hashed before it leaves, as Meta requires.
+function sha256_(v) {
+  v = String(v == null ? "" : v).trim().toLowerCase();
+  if (!v) return "";
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, v, Utilities.Charset.UTF_8)
+    .map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+}
+function publicIp_(ip) {
+  ip = String(ip || "").replace(/^::ffff:/, "");
+  return ip && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|fc|fd|fe80)/i.test(ip) ? ip : "";
+}
+function metaLead_(form, d, saved) {
+  var props = PropertiesService.getScriptProperties();
+  var token = props.getProperty("META_CAPI_TOKEN");
+  if (!token || !CONFIG.META_DATASET_ID) return;            // not set up: skip quietly
+  var parts = String(d.name || "").trim().split(/\s+/);
+  var phone = String(d.phone || "").replace(/\D/g, "");
+  if (phone.length === 10) phone = "91" + phone;          // Indian number typed without the country code
+  var user = { em: [sha256_(d.email)], ph: phone ? [sha256_(phone)] : [], fn: [sha256_(parts[0])], external_id: [sha256_(d.email)] };
+  if (parts.length > 1) user.ln = [sha256_(parts[parts.length - 1])];
+  if (d.fbp) user.fbp = d.fbp;
+  if (d.fbc) user.fbc = d.fbc;
+  if (d.user_agent) user.client_user_agent = d.user_agent;
+  var ip = publicIp_(d.client_ip); if (ip) user.client_ip_address = ip;
+  var page = String(d.page || "").split("?")[0];
+  var body = {
+    data: [{
+      event_name: "Lead",
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: d.event_id || saved.id,
+      action_source: "website",
+      event_source_url: page ? "https://" + page : CONFIG.SITE_URL,
+      user_data: user,
+      custom_data: { content_name: form.label, content_category: form.prefix, lead_id: saved.id }
+    }]
+  };
+  var test = props.getProperty("META_TEST_EVENT_CODE");
+  if (test) body.test_event_code = test;
+  var res = UrlFetchApp.fetch("https://graph.facebook.com/" + CONFIG.META_API_VERSION + "/" + CONFIG.META_DATASET_ID + "/events?access_token=" + encodeURIComponent(token), {
+    method: "post", contentType: "application/json", payload: JSON.stringify(body), muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) console.error("meta capi " + res.getResponseCode() + ": " + res.getContentText().slice(0, 300));
+}
+
+// Run this once from the editor after setting META_CAPI_TOKEN (and META_TEST_EVENT_CODE):
+// a test Lead should show under Events Manager → Test events within a minute.
+function testMetaLead() {
+  metaLead_(FORMS.contact_sales, { name: "Test Lead", email: "test@example.com", phone: "+91 9876543210", page: "sublimehr.com/contact/", event_id: "test-" + Date.now() }, { id: "CT-TEST" });
 }
 
 function json_(obj) {

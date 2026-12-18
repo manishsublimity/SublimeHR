@@ -95,6 +95,8 @@ export function headExtra() {
   if (s.googleVerify) out.push(`<meta name="google-site-verification" content="${escA(s.googleVerify)}">`);
   if (s.bingVerify) out.push(`<meta name="msvalidate.01" content="${escA(s.bingVerify)}">`);
   if (/^G-[A-Z0-9]+$/i.test(s.ga4 || "")) out.push(`<script async src="https://www.googletagmanager.com/gtag/js?id=${s.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${s.ga4}")</script>`);
+  // Meta Pixel: PageView on every page; the forms add a Lead event with the same event ID the server sends (Conversions API)
+  if (/^\d{10,20}$/.test(s.metaPixel || "")) out.push(`<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init","${s.metaPixel}");fbq("track","PageView")</script><noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${s.metaPixel}&amp;ev=PageView&amp;noscript=1"></noscript>`);
   if (s.headCode) out.push(s.headCode);
   return out.length ? "\n" + out.join("\n") : "";
 }

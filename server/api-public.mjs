@@ -76,7 +76,7 @@ router.post("/leads", express.text({ type: "*/*", limit: "64kb" }), async (req, 
   const site = await current("site");
   const endpoint = site?.formEndpoint;
   if (endpoint && /^https:\/\/script\.google\.com\//.test(endpoint)) {
-    fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p), redirect: "follow", signal: AbortSignal.timeout(15000) })
+    fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...p, client_ip: req.ip }), redirect: "follow", signal: AbortSignal.timeout(15000) })
       .then((r) => r.json()).then((r) => col("enquiries").updateOne({ _id: doc._id }, { $set: { forwarded: !!r?.ok, forwardedAt: new Date() } }))
       .catch((e) => col("enquiries").updateOne({ _id: doc._id }, { $set: { forwarded: false, forwardError: String(e.message || e).slice(0, 200) } }));
   }

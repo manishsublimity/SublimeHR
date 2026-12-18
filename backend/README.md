@@ -47,6 +47,20 @@ After editing `Code.gs` later: **Deploy → Manage deployments → ✏️ → Ve
 - **Sheets app:** in the sheet choose **Tools → Notification settings → Notify when: Any changes are made**. The Google Sheets phone app then notifies you too.
 - **Telegram (optional, free, very reliable):** in Telegram open `@BotFather`, send `/newbot`, copy the token. Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the `chat` → `id`. Put both in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` at the top of `Code.gs`. New leads and the digest then also arrive as Telegram messages.
 
+## Meta (Facebook) Pixel and Conversions API
+
+Every form lead is sent to Meta twice with **the same event ID**, so Meta counts it once and still gets it when a browser blocks the Pixel:
+
+- **Browser (Pixel):** the admin panel → Site settings → Google codes & analytics → **Meta (Facebook) Pixel ID** = `1874202130376419`. The site then sends PageView on every page and Lead after a form is sent.
+- **Server (Conversions API):** `Code.gs` sends a `Lead` event to dataset `CONFIG.META_DATASET_ID` right after the row is saved. Email, phone and name are SHA-256 hashed; it also passes the `_fbp` / `_fbc` cookies, browser and IP for matching. A Meta error never loses the lead.
+
+Setup:
+1. In Meta Events Manager open the dataset → **Settings → Conversions API → Generate access token** (you need admin access to the dataset in Business settings). Copy the token.
+2. Apps Script → **Project Settings → Script Properties → Add**: `META_CAPI_TOKEN` = the token. Never paste it into `Code.gs` or this repo.
+3. For testing, also add `META_TEST_EVENT_CODE` = the code from Events Manager → **Test events**. Run `testMetaLead` in the editor: a Lead appears under Test events. Delete this property when done, or real leads stay in test mode.
+4. Paste the new `Code.gs` and **Deploy → Manage deployments → ✏️ → New version** (the URL stays the same).
+5. Put the Pixel ID in the admin panel and press Save and publish.
+
 ## Which database?
 
 **Google Sheets is the right choice for this site.** It is free, you can read it on your phone, filter it, share it with Tanzim, and it keeps a version history (File → Version history) so nothing is lost by accident. A sheet comfortably holds many thousands of leads.
