@@ -51,7 +51,7 @@ After editing `Code.gs` later: **Deploy → Manage deployments → ✏️ → Ve
 
 Every form lead is sent to Meta twice with **the same event ID**, so Meta counts it once and still gets it when a browser blocks the Pixel:
 
-- **Browser (Pixel):** the admin panel → Site settings → Google codes & analytics → **Meta (Facebook) Pixel ID** = `1874202130376419`. The site then sends PageView on every page and Lead after a form is sent.
+- **Browser (Pixel):** the admin panel → Site settings → Google codes & analytics → **Meta (Facebook) Pixel ID** = `1816432046317337`. The site then sends PageView on every page and Lead after a form is sent.
 - **Server (Conversions API):** `Code.gs` sends a `Lead` event to dataset `CONFIG.META_DATASET_ID` right after the row is saved. Email, phone and name are SHA-256 hashed; it also passes the `_fbp` / `_fbc` cookies, browser and IP for matching. A Meta error never loses the lead.
 
 Setup:

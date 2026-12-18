@@ -362,7 +362,7 @@ r.put("/settings", requireAdmin, wrap(async (req, res) => {
   const g = req.body.google || {};
   const google = { googleVerify: String(g.googleVerify || "").trim().slice(0, 200), bingVerify: String(g.bingVerify || "").trim().slice(0, 200), ga4: String(g.ga4 || "").trim().toUpperCase().slice(0, 30), metaPixel: String(g.metaPixel || "").replace(/\s/g, "").slice(0, 20), headCode: String(g.headCode || "").slice(0, 5000) };
   if (google.ga4 && !/^G-[A-Z0-9]+$/.test(google.ga4)) return res.status(400).json({ ok: false, error: "The Analytics ID looks like G-XXXXXXX." });
-  if (google.metaPixel && !/^\d{10,20}$/.test(google.metaPixel)) return res.status(400).json({ ok: false, error: "The Meta Pixel ID is only digits, like 1874202130376419." });
+  if (google.metaPixel && !/^\d{10,20}$/.test(google.metaPixel)) return res.status(400).json({ ok: false, error: "The Meta Pixel ID is only digits, like 1816432046317337." });
   const list = (req.body.redirects || []).map((x) => ({ from: String(x.from || "").trim(), to: String(x.to || "").trim() })).filter((x) => x.from && x.to);
   for (const x of list) if (!x.from.startsWith("/")) return res.status(400).json({ ok: false, error: `"${x.from}" must start with /` });
   await col("settings").updateOne({ _id: "google" }, { $set: google }, { upsert: true });

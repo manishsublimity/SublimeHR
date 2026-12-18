@@ -1,5 +1,5 @@
 // One-off: put the Meta Pixel ID into the CMS site settings (same place the admin panel saves it).
-// Usage: node scripts/set-meta-pixel.mjs 1874202130376419   (empty argument removes it)
+// Usage: node scripts/set-meta-pixel.mjs 1816432046317337   (empty argument removes it)
 import { connect, col, close } from "../server/db.mjs";
 
 const id = String(process.argv[2] || "").replace(/\s/g, "");
