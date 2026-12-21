@@ -3,6 +3,7 @@ import { site, modules, reports, why, industries, integrations, plans, compare, 
 import { page, phero, sHead, cta, btn, squiggle, icon, esc, softwareLd, faqLd, crumbLd, TONES } from "./layout.mjs";
 import { heroCast, crowd, baSwitch, capSpot, flipCards } from "./cast.mjs";
 import { modulePage } from "./modpage.mjs";
+import { c, t } from "./cms.mjs";
 import { clockW, leaveW, payrollW, permW, hereW, rosterW, letterW, visitorW, storyW, chatW, homeFaqItems, vsCompare, heroArt, moduleWidget } from "./widgets.mjs";
 
 const more8 = (base, ids) => { const out = [...base], seen = new Set(out.map(([q]) => q)); for (const id of ids) for (const qa of faqs.find((g) => g.id === id).items) { if (out.length >= 8) break; if (!seen.has(qa[0])) { seen.add(qa[0]); out.push(qa); } } return out; };
@@ -20,7 +21,7 @@ const modCard = (m, i) => `<a class="mod tint-${i % 5} rv" style="--d:${(i % 5) 
 
 /* Curved, non-crossing wave ribbon */
 /* ---------------- Home playground ---------------- */
-const PG = [
+const PG0 = [
   ["attendance-management", "clock", "Attendance", () => clockW({ slider: true }), "Slide your arrival time, then punch in. Grace periods, late flags and GPS checks happen on their own."],
   ["leave-management", "calendar", "Leave", leaveW, "Pick two dates. Weekends and holidays are skipped, your balance updates, and the approval routes itself."],
   ["payroll", "wallet", "Payroll", payrollW, "Move the sliders and watch attendance, overtime and penalties flow straight into the payslip."],
@@ -29,6 +30,7 @@ const PG = [
   ["reports-analytics", "chart", "Who's in", hereW, "Scrub through the morning and watch your live attendance board fill up."]
 ];
 function playground() {
+  const PG = PG0.filter(([s]) => bySlug[s]); // a product taken offline drops out of the playground
   return `<div data-w="tabs">
   <div class="pg-tabs rv" role="tablist" aria-label="Product demos">
     ${PG.map(([slug, ic, n], i) => `<button class="pg-tab" role="tab" id="pt-${slug}" aria-controls="pp-${slug}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span class="ico ${TONES[i % 5]}">${icon(ic)}</span>${n}</button>`).join("")}
@@ -49,7 +51,7 @@ function indBody(ind) {
     <div class="scene">
       <span class="hero-ico" aria-hidden="true">${icon(ind.icon)}</span>
       <p class="h6">Recommended modules</p>
-      ${ind.modules.map((s) => `<a class="mod-link" href="/software/${s}/"><span class="ico sm">${icon(bySlug[s].icon)}</span><span><strong>${bySlug[s].name}</strong><small>${bySlug[s].short}</small></span>${icon("arrow")}</a>`).join("")}
+      ${ind.modules.filter((s) => bySlug[s]).map((s) => `<a class="mod-link" href="/software/${s}/"><span class="ico sm">${icon(bySlug[s].icon)}</span><span><strong>${bySlug[s].name}</strong><small>${bySlug[s].short}</small></span>${icon("arrow")}</a>`).join("")}
     </div>`;
 }
 /* Home: auto-playing carousel (swipe, arrows, pills, progress) */
@@ -287,29 +289,29 @@ function legal({ title, path, intro, sections, description }) {
   const body = `
 ${phero({ title, lead: intro, trail })}
 <section class="section"><div class="container"><article class="prose">
-<p class="sm muted">Last updated: November 2026</p>
+<p class="sm muted">${t("legal.updated", "Last updated: November 2026")}</p>
 ${sections.map(([h, ps]) => `<h2>${h}</h2>${ps.map((p) => (Array.isArray(p) ? `<ul>${p.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<p>${p}</p>`)).join("")}`).join("")}
-<h2>Contact</h2><p>Questions about this page? Call <a href="${site.phoneHref}">${site.phone}</a> or <a href="/contact/">contact us</a>.</p>
+<h2>${t("legal.contactTitle", "Contact")}</h2><p>${t("legal.contactText", "Questions about this page? Call")} <a href="${site.phoneHref}">${site.phone}</a> ${t("legal.contactOr", "or <a href=\"/contact/\">contact us</a>.")}</p>
 </article></div></section>`;
   return page({ title, description, path, active: "", ld: [crumbLd(trail)], body });
 }
 export function privacy() {
-  return legal({ title: "Privacy Policy", path: "/privacy/", description: "How SublimeHR collects, uses and protects personal information on our website and platform.", intro: "How we collect, use and protect your information.", sections: [
+  return legal(c("page.privacy.content", { title: "Privacy Policy", path: "/privacy/", description: "How SublimeHR collects, uses and protects personal information on our website and platform.", intro: "How we collect, use and protect your information.", sections: [
     ["Information we collect", ["When you fill in a form on our website we collect the details you provide, such as your name, company, work email, phone number and message.", "Our customers' HR data processed in the SublimeHR platform is handled under the agreement with each customer."]],
     ["How we use information", [["To respond to demo, quote and sales requests", "To provide, support and improve our services", "To send service-related communication you have asked for"]]],
     ["Data security", ["We use secure cloud infrastructure, encrypted connections, role-based access control, multi-factor authentication and tenant isolation to protect data."]],
     ["Sharing", ["We do not sell personal information. We share it only with service providers who help us operate our services, or where required by law."]],
-    ["Your rights", ["You may request access to, correction of, or deletion of your personal information by contacting us."]]] });
+    ["Your rights", ["You may request access to, correction of, or deletion of your personal information by contacting us."]]] }, { label: "Privacy policy", group: "Privacy & terms", help: "sections: [heading, paragraphs]. A paragraph that is a list becomes bullet points." }));
 }
 export function terms() {
-  return legal({ title: "Terms & Conditions", path: "/terms/", description: "Terms and conditions for using the SublimeHR website and services.", intro: "The terms that apply when you use our website and services.", sections: [
+  return legal(c("page.terms.content", { title: "Terms & Conditions", path: "/terms/", description: "Terms and conditions for using the SublimeHR website and services.", intro: "The terms that apply when you use our website and services.", sections: [
     ["Use of the website", ["By using this website you agree to these terms. Content is provided for general information about SublimeHR products and services."]],
     ["Subscriptions", ["Use of the SublimeHR platform is governed by the subscription agreement or order form agreed with each customer. Monthly plans are month-to-month; annual plans run for 12 months with auto-renewal."]],
     ["Intellectual property", ["The SublimeHR name, logo, software and website content are the property of SublimeHR and may not be used without permission."]],
     ["Limitation of liability", ["To the extent permitted by law, SublimeHR is not liable for indirect or consequential losses arising from use of this website."]],
-    ["Changes", ["We may update these terms from time to time. The latest version will always be available on this page."]]] });
+    ["Changes", ["We may update these terms from time to time. The latest version will always be available on this page."]]] }, { label: "Terms of use", group: "Privacy & terms", help: "sections: [heading, paragraphs]. A paragraph that is a list becomes bullet points." }));
 }
 export function notFound() {
-  const body = `${phero({ eyebrow: "Error 404", tone: "peach", title: `This page is ${squiggle("on leave.")}`, lead: "Its balance says 0 days, but it left anyway. Let's get you somewhere useful.", actions: btn("Back to home", "/") + btn("Try the live demos", "/#playground", { alt: true, ic: "play" }) })}`;
+  const body = `${phero({ eyebrow: t("404.eyebrow", "Error 404"), tone: "peach", title: `${t("404.title", "This page is")} ${squiggle(t("404.word", "on leave."))}`, lead: t("404.lead", "Its balance says 0 days, but it left anyway. Let's get you somewhere useful."), actions: btn(t("404.home", "Back to home"), "/") + btn(t("404.demos", "Try the live demos"), "/#playground", { alt: true, ic: "play" }) })}`;
   return page({ title: "Page not found", description: "The page you are looking for could not be found.", path: "/404.html", active: "", noindex: true, body });
 }

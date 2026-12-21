@@ -2,6 +2,12 @@
 
 Static marketing site. Sources in `src/*.mjs` and `static/assets/`, built into `dist/` with `node build.mjs`. Preview only on http://localhost:4321/ (python http.server on `dist/`).
 
+## CMS (admin panel)
+- Content is editable at `/admin` (Express + MongoDB, `npm start`, port 4330). Guide: `ADMIN.md`.
+- In templates, new text goes through `t("page.section.name", "Default")` and lists/objects through `c(key, default, { label, group })` from `src/cms.mjs`. Code holds the default; MongoDB holds edits.
+- With no edits, `node build.mjs` must stay byte-identical to the code-only build. `npm run build:code` builds without the database.
+- `.env` holds the admin password and database address. Never commit it or print it.
+
 ## Git
 - All code goes on the `production` branch. The owner merges production into main. Push only when asked.
 - The old design backup (`backup-v1/`) was deleted on the owner's word; it lives only in git history (tag `v1-backup` removed).

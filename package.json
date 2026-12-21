@@ -1,0 +1,24 @@
+{
+  "name": "sublimehr-website",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SublimeHR marketing site with its own admin panel (CMS) on MongoDB",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch-path=server --watch-path=src server/index.mjs",
+    "build": "node build.mjs",
+    "build:code": "node build.mjs --no-db",
+    "db:seed": "node scripts/db-seed.mjs",
+    "db:export": "node scripts/db-export.mjs",
+    "db:import": "node scripts/db-import.mjs",
+    "admin:create": "node scripts/admin-create.mjs"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "mongodb": "^6.22.0"
+  }
+}

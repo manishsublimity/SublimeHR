@@ -42,11 +42,15 @@
     if (payload.topic) payload.message = "[" + payload.topic + "] " + (payload.message || "");
     payload.page = location.host + location.pathname + location.search; payload.referrer = document.referrer || "";
     ["utm_source", "utm_medium", "utm_campaign"].forEach(function (k) { var v = params.get(k); if (v) payload[k] = v; });
+    // Meta: one event ID for the browser Pixel and the server (Conversions API) so Meta counts the lead once
+    var ck = function (n) { var m = document.cookie.match("(?:^|; )" + n + "=([^;]*)"); return m ? decodeURIComponent(m[1]) : ""; };
+    payload.event_id = "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    payload.fbp = ck("_fbp"); payload.fbc = ck("_fbc") || (params.get("fbclid") ? "fb.1." + Date.now() + "." + params.get("fbclid") : ""); payload.user_agent = navigator.userAgent;
     var btn = $('button[type="submit"]', form), lbl = $("[data-submit-label]", form), orig = lbl.textContent, errBox = $("#form-error"), card = form.closest(".cf-card");
     btn.disabled = true; btn.setAttribute("aria-busy", "true"); lbl.textContent = "Sending…";
     var endpoint = (form.getAttribute("data-endpoint") || "").trim();
     function done(viaWa) {
-      card.classList.add("sent"); var s = $("#form-success"); sayIt("Thank you! Talk soon."); var pp = $(".cf__ppl"); if (pp) pp.classList.add("cheer"); confetti(card);
+      card.classList.add("sent"); if (!viaWa && window.fbq) fbq("track", "Lead", { content_name: payload.intent || "" }, { eventID: payload.event_id }); var s = $("#form-success"); sayIt("Thank you! Talk soon."); var pp = $(".cf__ppl"); if (pp) pp.classList.add("cheer"); confetti(card);
       if (viaWa) $("#success-msg").textContent = "Please press send in WhatsApp to deliver your details to our team. We'll reply within 1 business day.";
       var wa = $("#wa-followup"); if (wa) wa.href = waLink(payload); s.setAttribute("tabindex", "-1"); s.focus();
     }
@@ -56,9 +60,16 @@
       var a = document.createElement("a"); a.href = waLink(payload); a.target = "_blank"; a.rel = "noopener"; a.textContent = "Send it on WhatsApp instead";
       p.appendChild(a); errBox.appendChild(p); errBox.hidden = false; errBox.focus();
     }
-    if (!endpoint) { done(true); window.open(waLink(payload), "_blank", "noopener"); return; }
     errBox.hidden = true;
-    fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), redirect: "follow" })
-      .then(function (r) { return r.json(); }).then(function (res) { if (res && res.ok) done(false); else fail(res && res.errors); }).catch(function () { fail(); });
+    function post(url) { return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), redirect: "follow" }); }
+    function answer(res) { if (res && res.ok) done(false); else fail(res && res.errors); }
+    // 1. the site's own server (saves to the admin panel, then forwards to the sheet); 2. on a static host, the sheet directly; 3. WhatsApp
+    post("/api/leads").then(function (r) {
+      if (!/json/.test(r.headers.get("content-type") || "") || r.status === 404 || r.status === 405 || r.status >= 500) throw new Error("no server");
+      return r.json().then(answer);
+    }).catch(function () {
+      if (!endpoint) { done(true); window.open(waLink(payload), "_blank", "noopener"); return; }
+      post(endpoint).then(function (r) { return r.json(); }).then(answer).catch(function () { fail(); });
+    });
   });
 })();

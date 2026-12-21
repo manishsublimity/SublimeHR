@@ -537,12 +537,16 @@
       if (payload.topic) { payload.message = "[" + payload.topic + "] " + (payload.message || ""); }
       payload.page = location.host + location.pathname + location.search; payload.referrer = document.referrer || "";
       ["utm_source", "utm_medium", "utm_campaign"].forEach(function (k) { var v = params.get(k); if (v) payload[k] = v; });
+      // Meta: one event ID for the browser Pixel and the server (Conversions API) so Meta counts the lead once
+      var ck = function (n) { var m = document.cookie.match("(?:^|; )" + n + "=([^;]*)"); return m ? decodeURIComponent(m[1]) : ""; };
+      payload.event_id = "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+      payload.fbp = ck("_fbp"); payload.fbc = ck("_fbc") || (params.get("fbclid") ? "fb.1." + Date.now() + "." + params.get("fbclid") : ""); payload.user_agent = navigator.userAgent;
 
       var btn = $('button[type="submit"]', form), lbl = $("[data-submit-label]", form), orig = lbl.textContent;
       btn.disabled = true; btn.setAttribute("aria-busy", "true"); lbl.textContent = "Sending…";
       var endpoint = (form.getAttribute("data-endpoint") || "").trim(), errBox = $("#form-error");
       function done(viaWa) {
-        form.classList.add("sent");
+        form.classList.add("sent"); if (!viaWa && window.fbq) fbq("track", "Lead", { content_name: payload.intent || "" }, { eventID: payload.event_id });
         var s = $("#form-success"); if (viaWa) $("#success-msg").textContent = "Please press send in WhatsApp to deliver your details to our team. We'll reply within 1 business day.";
         var wa = $("#wa-followup"); if (wa) wa.href = waLink(payload);
         s.setAttribute("tabindex", "-1"); s.focus(); confetti($(".ok", s));

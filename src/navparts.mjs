@@ -1,4 +1,5 @@
 import { modules } from "./data.mjs";
+import { t, c } from "./cms.mjs";
 import { icon } from "./icons.mjs";
 import { who, people } from "./cast.mjs";
 
@@ -9,21 +10,50 @@ const row = (href, ic, name, small) => `<a class="nm__row" href="${href}"><span 
 const feat = (label, title, text, cta, href, who_) => `<div class="nm__feat"><small>${label}</small><b>${title}</b><p>${text}</p><a class="nm__cta" href="${href}">${cta} ${icon("arrow")}</a><div class="cast nm__who" aria-hidden="true">${who_}</div></div>`;
 const priya = people.find((p) => p.n === "Priya"), omar = people.find((p) => p.n === "Omar");
 
-/* The header links (with the Product and Company drop-downs), the theme switch and the two buttons. */
+/* The header menu as data: the admin panel's Menus page and Header builder edit it.
+   kind "products" lists the software modules by itself; an item with children opens a drop-down. */
+export const navData = () => c("nav.menu", {
+  items: [
+    { label: t("nav.product", "Product"), href: "/features/", key: "features", kind: "products",
+      panel: { eyebrow: "Product", title: t("nav.productTitle", "Everything behind the people."), text: t("nav.productText", "Ten modules that share one employee record, so nothing is typed twice."), cta: t("nav.productCta", "See all features"), href: "/features/" } },
+    { label: t("nav.industries", "Industries"), href: "/industries/", key: "industries" },
+    { label: t("nav.pricing", "Pricing"), href: "/pricing/", key: "pricing" },
+    { label: t("nav.integrations", "Integrations"), href: "/integrations/", key: "integrations" },
+    { label: t("nav.company", "Company"), href: "/about/", key: "company",
+      panel: { eyebrow: "Company", title: t("nav.companyTitle", "Say hello."), text: t("nav.companyText", "Ask about demos, support or partnerships."), cta: t("nav.companyCta", "Contact us"), href: "/contact/" },
+      children: [
+        { label: t("nav.about", "About us"), small: t("nav.aboutSmall", "Mission &amp; vision"), href: "/about/", icon: "building" },
+        { label: t("nav.custom", "Custom development"), small: t("nav.customSmall", "Built around your workflow"), href: "/custom-development/", icon: "code" },
+        { label: t("nav.faq", "FAQ"), small: t("nav.faqSmall", "Ask our HR assistant"), href: "/faq/", icon: "message" },
+        { label: t("nav.contact", "Contact"), small: t("nav.contactSmall", "We reply within 1 business day"), href: "/contact/", icon: "call" }] }],
+  button: { label: t("nav.cta2", "Book a demo"), phone: t("nav.cta", "Book a demo"), href: "/book-demo/" }
+}, { label: "Header menu", group: "Header & footer", help: "The links in the menu bar, their drop-downs and the button." });
+
+/* The header links (with the drop-downs), the theme switch and the two buttons. */
 export function navMenu(active = "") {
-  const cur = (k) => (active === k ? ' aria-current="page"' : "");
+  const show = c("nav.show", { button: true }, { label: "Header switches", group: "Header & footer" });
+  const menu = navData();
+  const cur = (k) => (k && active === k ? ' aria-current="page"' : "");
+  const out = [];
+  let run = "";
+  for (const it of menu.items || []) {
+    if (it.kind !== "products" && !(it.children || []).length) { run += `<a href="${it.href}"${cur(it.key)}>${it.label}</a>`; continue; }
+    if (run) { out.push(run); run = ""; }
+    const p = it.panel || {}, prod = it.kind === "products";
+    const panel = p.title ? feat(p.eyebrow || it.label, p.title, p.text || "", p.cta || "", p.href || it.href, prod ? who(priya, 0) : who(omar, 1)) : "";
+    const rows = prod ? modules.map((m) => row(`/software/${m.slug}/`, m.icon, m.name, m.short.replace(/&/g, "&amp;"))).join("") : it.children.map((x) => row(x.href, x.icon || "arrow", x.label, x.small || "")).join("");
+    out.push(`<div class="nav__item"><a href="${it.href}"${cur(it.key)}>${it.label} ${icon("chevron", "chev")}</a>
+      <div class="nav__mega${prod ? "" : " sm"}">${panel}
+        <div class="nm__list">${rows}</div></div></div>`);
+  }
+  if (run) out.push(run);
+  const btn = menu.button || {};
   return `<button class="nav__burger" type="button" data-burger aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><i></i><i></i><i></i></button>
   <nav class="nav__links" id="nav-links" aria-label="Main">
-    <div class="nav__item"><a href="/features/"${cur("features")}>Product ${icon("chevron", "chev")}</a>
-      <div class="nav__mega">${feat("Product", "Everything behind the people.", "Ten modules that share one employee record, so nothing is typed twice.", "See all features", "/features/", who(priya, 0))}
-        <div class="nm__list">${modules.map((m) => row(`/software/${m.slug}/`, m.icon, m.name, m.short.replace(/&/g, "&amp;"))).join("")}</div></div></div>
-    <a href="/industries/"${cur("industries")}>Industries</a><a href="/pricing/"${cur("pricing")}>Pricing</a><a href="/integrations/"${cur("integrations")}>Integrations</a>
-    <div class="nav__item"><a href="/about/"${cur("company")}>Company ${icon("chevron", "chev")}</a>
-      <div class="nav__mega sm">${feat("Company", "Say hello.", "Ask about demos, support or partnerships.", "Contact us", "/contact/", who(omar, 1))}
-        <div class="nm__list">${row("/about/", "building", "About us", "Mission &amp; vision")}${row("/custom-development/", "code", "Custom development", "Built around your workflow")}${row("/faq/", "message", "FAQ", "Ask our HR assistant")}${row("/contact/", "call", "Contact", "We reply within 1 business day")}</div></div></div>
-    <a class="btn btn--on nav__cta-m" href="/book-demo/">Book a demo</a>
+    ${out.join("\n    ")}
+    ${show.button === false ? "" : `<a class="btn btn--on nav__cta-m" href="${btn.href}">${btn.phone}</a>`}
   </nav>
-  <a class="btn btn--on nav__cta" href="/book-demo/">Book a demo</a>`;
+  ${show.button === false ? "" : `<a class="btn btn--on nav__cta" href="${btn.href}">${btn.label}</a>`}`;
 }
 
 /* Day / night switch: the little pull-cord lamp that hangs from the top of the page. Pull it and the lights go to night. */

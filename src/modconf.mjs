@@ -1,7 +1,8 @@
+import { c } from "./cms.mjs";
 // What makes each module page its own: the story in the hero, the "before" mess, the clean record Subi builds,
 // what each capability really means, and the live demo. The layout and the behaviour are shared by every module page.
 
-export const CONF = {
+export const CONF = c("modules.conf", {
   "attendance-management": {
     hero: { who: ["AK", "Aisha Khan", "Developer · Head Office"], pct: "On time", cast: [["Omar", "Site manager"], ["Aisha", "Developer"], ["Ravi", "Field engineer"]], chips: [["clock", "412 punched in today"], ["fingerprint", "Fingerprint matched"], ["pin", "Inside the geofence"]] },
     before: { say: "Whose punch is missing again?", ask: "Subi, can you fix today's attendance?", done: "Every punch is in. Thank you, Subi!", doneG: "All done. Every punch is checked and on the record.",
@@ -76,7 +77,7 @@ export const CONF = {
     caps: ["Register and check in a visitor in seconds.", "Record who they came to see, and why.", "Know how long each visitor stayed.", "A timesheet for every visitor.", "Searchable logs an auditor can trust.", "Different rules for each branch.", "A photo taken at check-in.", "Export visitors in bulk.", "Security is told when a visitor arrives.", "Link visitor badges to access cards."],
     demo: { type: "visitor", title: "Check a visitor in and print the badge.", lead: "Fill the three fields and press check in. The photo, the host ping and the printed badge all happen at the desk." }
   }
-};
+}, {"label":"Module page stories","group":"Module pages","help":"Per module: hero (who, cast, chips), before/after (lines, problems, clean record), capability texts (caps) and the live demo heading (demo.title, demo.lead; do not change demo.type)."});
 
 // small icon picks for the character's hands, chosen from the words in each capability
 const RULES = [[/fingerprint|biometric|face/i, "fingerprint"], [/camera|selfie|photo/i, "camera"], [/gps|location|beacon|geofence|site|pin/i, "pin"], [/leave|holiday|calendar|weekend/i, "calendar"], [/payroll|salary|pay|advance|allowance|deduction|payslip|cost/i, "wallet"], [/report|analytic|compar|trend|summary|overview|timesheet/i, "chart"], [/role|permission|access|mfa|password|security|audit|policy|isolat|tenant/i, "shield"], [/mobile|phone|app|offline/i, "call"], [/approv|workflow|notif|alert|exception|late|penalt/i, "alert"], [/roster|shift|rotat/i, "repeat"], [/visitor|badge|host|front desk/i, "users"], [/document|letter|template|pdf|slip|log|export|print/i, "file"], [/lock|login|sign in/i, "lock"], [/message|ask|request/i, "message"], [/clock|punch|time|attendance/i, "clock"], [/user|employee|staff|profile|person|team/i, "users"]];

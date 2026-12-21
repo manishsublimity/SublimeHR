@@ -1,6 +1,7 @@
 // Home option B, "Living Office", second pass.
 // Professional on the surface, playful underneath: a living office, a real product dashboard, a day timeline,
 // try-it demos with optional sound, ten industries, and links into every module.
+import { c, t, ta, seo, headExtra } from "./cms.mjs";
 import { site, modules, why, industries as siteInds } from "./data.mjs";
 import { homeFaqItems } from "./widgets.mjs";
 import { icon } from "./icons.mjs";
@@ -10,7 +11,7 @@ export const V = Date.now().toString(36);
 const none = "none";
 
 // ---- content: one entry per industry -------------------------------------------------------------
-export const industries = [
+export const industries = c("home.industries", [
   {
     key: "it", name: "IT company", icon: "laptop", color: "#3558F5", on: "#FFFFFF",
     lead: "In IT the workday has no address, so clock-in follows people home.",
@@ -221,7 +222,7 @@ export const industries = [
       ["globe", "Two languages", "English and Arabic, right to left included."]
     ]
   }
-];
+], {"label":"Industry stories (hero office)","group":"Home page","title":"name","help":"Each industry changes the hero office: lead line, job titles, headaches, the live feed and the six needs around the character. Keep 7 roles, props and hats per industry."});
 
 // what each person is doing, per industry: [pose, held item, outfit]
 const acts = {
@@ -240,9 +241,9 @@ const acts = {
 const recMap = { it: "it-software", hospital: "healthcare", retail: "retail", factory: "manufacturing", school: "education", hotel: "hospitality", construction: "construction", logistics: "logistics", restaurant: "hospitality", bank: "professional-services" };
 const modBySlug = Object.fromEntries(modules.map((m) => [m.slug, m]));
 industries.forEach((d) => {
-  d.acts = acts[d.key];
+  d.acts = acts[d.key] || acts.it;
   const rec = siteInds.find((s) => s.id === recMap[d.key]);
-  d.rec = (rec ? rec.modules : []).map((s) => [modBySlug[s].name, `/software/${s}/`, modBySlug[s].icon, modBySlug[s].short]);
+  d.rec = (rec ? rec.modules : []).filter((s) => modBySlug[s]).map((s) => [modBySlug[s].name, `/software/${s}/`, modBySlug[s].icon, modBySlug[s].short]);
 });
 
 // seven people with different builds, outfits and habits; job, prop, hat, pose and lines change per industry
@@ -270,31 +271,31 @@ const need = (k) => (iconSet[k] = icon(k, "ic"));
 for (const ind of industries) { need(ind.icon); ind.props.forEach(need); ind.needs.forEach((n) => need(n[0])); ind.rec.forEach((r) => need(r[2])); }
 ["check", "close", "camera", "pin", "shield", "calendar", "clock", "wallet", "repeat", "users", "chart", "file", "sparkles", "alert", "dollar", "layers", "dashboard", "fingerprint", "lock", "send", "arrow-up", "call", "message", "search", "bot"].forEach(need);
 
-const peeks = [
+const peeks = c("home.peeks", [
   ["What happens when someone works on a holiday?", "Comp-off lands in their balance on its own, with an expiry date. Nobody keeps a spreadsheet.", "+1 comp-off day", "sun"],
   ["Who covers when someone takes emergency leave?", "One tap raises the leave, alerts the manager and shows who is free to cover that shift.", "Cover found: Sara", "lilac"],
   ["How do you stop one person punching in for another?", "Every clock-in takes a selfie or fingerprint and checks the GPS fence. The person and the place both have to match.", "Face match 98%", "mint"],
   ["Paid, unpaid or comp-off: which one is it?", "Each leave type follows its own policy for accrual, carry-forward and half-days. Balances stay right.", "Paid 12 / Unpaid 2 / Comp-off 1", "coral"],
   ["What if payroll was ready before the month ended?", "Attendance, leave and overtime flow in as they happen. Run it once and every phone gets a payslip.", "412 payslips sent", "ink"],
   ["Who is in the building right now?", "Staff and visitors, live. Badges print at the door and hosts get a ping the moment a guest arrives.", "In the building: 38", "white"]
-];
-const stopsDefault = [
+], {"label":"Flip cards: things you didn't know","group":"Home page","cols":["Question","Answer","Badge","Colour (sun, lilac, mint, coral, ink, white)"]});
+const stopsDefault = c("home.dayStops", [
   [7, "08:45", "Clock in", "Selfie and GPS match, so the day starts on time."],
   [24, "10:30", "Leave request", "Approved in one tap and the balance updates itself."],
   [41, "13:00", "Shift swap", "Two colleagues trade and the rota fixes itself."],
   [58, "16:00", "Overtime", "Logged and approved before it is worked."],
   [75, "18:05", "Clock out", "Hours add up and nobody types anything."],
   [92, "Month end", "Payslip", "One run, and every phone has its payslip."]
-];
-const steps = [["lock", "Sign in", "Employee code, email or username"], ["shield", "Verify OTP", "A one-time code keeps data safe"], ["dashboard", "Home", "Shift, balances and shortcuts"], ["fingerprint", "Clock in", "Fingerprint or selfie, plus GPS"], ["calendar", "Apply leave", "Pick dates and send"], ["file", "Payslip", "Download or share it any time"], ["repeat", "My shifts", "The week ahead, with swaps"], ["alert", "Inbox", "Approvals and updates, live"]];
-const roles = [
+], {"label":"One day timeline stops","group":"Home page","cols":["Position %","Time","Title","Text"]});
+const steps = c("home.appSteps", [["lock", "Sign in", "Employee code, email or username"], ["shield", "Verify OTP", "A one-time code keeps data safe"], ["dashboard", "Home", "Shift, balances and shortcuts"], ["fingerprint", "Clock in", "Fingerprint or selfie, plus GPS"], ["calendar", "Apply leave", "Pick dates and send"], ["file", "Payslip", "Download or share it any time"], ["repeat", "My shifts", "The week ahead, with swaps"], ["alert", "Inbox", "Approvals and updates, live"]], {"label":"Phone walkthrough steps","group":"Home page","cols":["Icon","Title","Text"]});
+const roles = c("home.roles", [
   ["Employee", 0, "Clock in, request leave, open payslips"],
   ["Manager", 2, "Approve in one tap, see who is in"],
   ["HR", 4, "Every record, every policy, every report"],
   ["Finance", 5, "Payroll built from real attendance"]
-];
+], {"label":"Role tabs","group":"Home page","cols":["Role","Character (0 to 6)","Text"]});
 const ticks = modules.map((m) => m.name);
-const ticks2 = ["Hire to retire", "Attendance to payroll", "Admin to self-service", "English and Arabic", "Mobile ready", "Role-based security", "13 reports", "70+ feature areas"];
+const ticks2 = c("home.ticker", ["Hire to retire", "Attendance to payroll", "Admin to self-service", "English and Arabic", "Mobile ready", "Role-based security", "13 reports", "70+ feature areas"], {"label":"Ticker words (second row)","group":"Home page","help":"The first row shows the module names."});
 const tick = (arr, rev) => `<div class="ticker__row${rev ? " rev" : ""}">${[0, 1].map(() => `<span>${arr.map((t) => `<b>${t}</b>`).join("")}</span>`).join("")}</div>`;
 const chip = (d, i) => `<button class="chip" type="button" data-k="${d.key}" data-name="${d.name}" aria-pressed="${i === 0}">${icon(d.icon, "ic")}<span>${d.name}</span></button>`;
 const faq = homeFaqItems().map(([q, a]) => [q, a]);
@@ -304,12 +305,32 @@ const clockH = Array.from({ length: 12 }, (_, i) => { const [x, y] = clockPt(i, 
 const clockB = Array.from({ length: 12 }, (_, i) => { const q = i % 3 === 0, [x1, y1] = clockPt(i, 12, q ? 38 : 42), [x2, y2] = clockPt(i, 12, 48.2); return `<line class="${q ? "q" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
 const clockT = Array.from({ length: 60 }, (_, i) => { if (i % 5 === 0) return ""; const [x1, y1] = clockPt(i, 60, 45.8), [x2, y2] = clockPt(i, 60, 48.2); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
 const clockDots = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return i % 3 ? `<circle cx="${(60 + 46 * Math.sin(a)).toFixed(1)}" cy="${(60 - 46 * Math.cos(a)).toFixed(1)}" r="1.7"/>` : ""; }).join("");
+export const footShow = () => c("footer.show", { call: true, whatsapp: true, email: false, address: false, social: false, news: false, legal: true }, { label: "Footer switches", group: "Header & footer" });
+// "Get in touch": an optional title and line over the contact links, plus email and address (off until filled in)
+export const footTouch = () => c("footer.touch", { title: "", text: "", email: "", address: "" }, { label: "Footer: get in touch", group: "Header & footer" });
+export const footSocial = () => c("footer.social", [["LinkedIn", ""], ["Facebook", ""], ["Instagram", ""], ["X", ""], ["YouTube", ""]], { label: "Footer: social links", group: "Header & footer", cols: ["Network", "Address"] });
+export const footNews = () => c("footer.news", { title: "HR tips, once a month", text: "One short email a month. Leave any time.", placeholder: "Your work email", button: "Sign up", thanks: "Thank you. You are on the list." }, { label: "Footer: newsletter", group: "Header & footer" });
+export const footCopy = (year) => c("footer.copy", { text: "&copy; {year} SublimeHR. " + t("footer.rights", "All rights reserved.") }, { label: "Footer: last line", group: "Header & footer" }).text.replace("{year}", year);
+const escH = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const SOCIAL = { linkedin: "linkedin", facebook: "facebook", instagram: "instagram", x: "x", twitter: "x", youtube: "youtube" };
+// social links and the newsletter sign-up, under the contact links (nothing at all while they are off)
+export const footExtras = (ic) => {
+  const sh = footShow(), out = [], n = footNews(); // read even while off, so the panel always lists it
+  const soc = footSocial().filter(([, u]) => u);
+  if (sh.social !== false && soc.length) out.push(`<div class="fsoc">${soc.map(([n, u]) => `<a href="${escH(u)}" target="_blank" rel="noopener" aria-label="${escH(n)}">${ic(SOCIAL[String(n).toLowerCase()] || "link")}</a>`).join("")}</div>`);
+  if (sh.news === true) { out.push(`<form class="fnews" data-news novalidate><label for="fnews-email">${n.title}</label>${n.text ? `<p>${n.text}</p>` : ""}<div class="fnews__row"><input id="fnews-email" type="email" name="email" required autocomplete="email" placeholder="${escH(n.placeholder)}"><button class="btn btn--on" type="submit">${n.button}</button></div><small class="fnews__msg" role="status" data-thanks="${escH(n.thanks)}"></small></form><script src="/assets/js/news.js" defer></script>`); }
+  return out.join("");
+};
+export const footContact = (site, ic, cls) => { const sh = footShow(), to = footTouch(), mailL = t("footer.mailLabel", "Email"), addrL = t("footer.addrLabel", "Address"); return (to.title ? `<b class="ftouch__t">${to.title}</b>` : "") + (to.text ? `<p class="ftouch__p">${to.text}</p>` : "") + (sh.call === false ? "" : `<a href="${site.phoneHref}"><i>${ic("call")}</i><span><small>${t("footer.callLabel", "Call us")}</small><b>${site.phone}</b></span></a>`) + (sh.whatsapp === false ? "" : `<a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${ic("message")}</i><span><small>${t("footer.waLabel", "WhatsApp")}</small><b>${t("footer.waText", "Chat with us")}</b></span></a>`) + (sh.email === true && to.email ? `<a href="mailto:${escH(to.email)}"><i>${ic("mail")}</i><span><small>${mailL}</small><b>${escH(to.email)}</b></span></a>` : "") + (sh.address === true && to.address ? `<span class="faddr"><i>${ic("pin")}</i><span><small>${addrL}</small><b>${escH(to.address)}</b></span></span>` : ""); };
+export const footLegalNav = () => (footShow().legal === false ? "" : `<nav aria-label="Legal">${footLegal()}</nav>`);
+export const footLegal = () => c("footer.legal", [["Privacy", "/privacy/"], ["Terms", "/terms/"], ["Sitemap", "/sitemap.xml"]], { label: "Footer legal links", group: "Header & footer", cols: ["Text", "Address"] }).map(([n, h]) => `<a href="${h}">${n}</a>`).join("");
+export const footCols = () => c("footer.columns", [["Product", [["Features", "/features/"], ["Pricing", "/pricing/"], ["Integrations", "/integrations/"], ["Mobile app", "/software/mobile-workforce/"], ["Custom development", "/custom-development/"]]], ["Software", [["Attendance", "/software/attendance-management/"], ["Payroll", "/software/payroll/"], ["Leave", "/software/leave-management/"], ["Self service", "/software/employee-self-service/"], ["HR analytics", "/software/reports-analytics/"]]], ["Industries", [["Manufacturing", "/industries/#manufacturing"], ["Healthcare", "/industries/#healthcare"], ["IT &amp; Software", "/industries/#it-software"], ["Retail", "/industries/#retail"], ["Hospitality", "/industries/#hospitality"]]], ["Company", [["About", "/about/"], ["FAQ", "/faq/"], ["Contact", "/contact/"], ["Book a demo", "/book-demo/"]]]], { label: "Footer link columns", group: "Header & footer", cols: ["Column title", "Links"], help: "Each link is [text, address]." });
 const col = (t, links) => `<div><h2>${t}</h2><ul>${links.map(([n, h]) => `<li><a href="${h}">${n}</a></li>`).join("")}</ul></div>`;
-const showBtns = [["clock", "fingerprint", "Clock in with a thumb"], ["selfie", "camera", "Check in with a selfie"], ["gps", "pin", "Test the GPS fence"], ["leave", "calendar", "Request some leave"], ["pay", "wallet", "Run payroll"], ["roster", "repeat", "Fix a shift roster"], ["ask", "bot", "Ask a question"]];
+const showBtns = c("home.subiMenu", [["clock", "fingerprint", "Clock in with a thumb"], ["selfie", "camera", "Check in with a selfie"], ["gps", "pin", "Test the GPS fence"], ["leave", "calendar", "Request some leave"], ["pay", "wallet", "Run payroll"], ["roster", "repeat", "Fix a shift roster"], ["ask", "bot", "Ask a question"]], {"label":"Subi helper menu","group":"Home page","cols":["Action (do not change)","Icon","Label"]});
 
 export function movieSection() {
-  return `<section class="movie" aria-labelledby="h-movie" data-movie data-tip="That is the employee app, playing by itself. Tap a step to jump in.">
-  <div class="movie__head"><h2 id="h-movie">Twenty seconds on a phone.</h2><p>Sign in, clock in, ask for leave, check shifts and open a payslip. This is the employee app, playing by itself. Tap any step to jump in.</p></div>
+  return `<section class="movie" aria-labelledby="h-movie" data-movie data-tip="${ta("home.movie.tip", "That is the employee app, playing by itself. Tap a step to jump in.")}">
+  <div class="movie__head"><h2 id="h-movie">${t("home.movie.title", "Twenty seconds on a phone.")}</h2><p>${t("home.movie.lead", "Sign in, clock in, ask for leave, check shifts and open a payslip. This is the employee app, playing by itself. Tap any step to jump in.")}</p></div>
   <div class="movie__grid">
     <div class="movie__steps" role="tablist" aria-label="App walkthrough">
       ${steps.map(([ic, t, s], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-go="${i}"><i>${icon(ic, "ic")}</i><span><b>${t}</b><small>${s}</small></span><em></em></button>`).join("")}
@@ -387,7 +408,7 @@ export function movieSection() {
         </div>
         <div class="mtab" data-mtab aria-hidden="true"><span class="on">${icon("dashboard", "ic")}Home</span><span>${icon("clock", "ic")}Clock</span><span>${icon("calendar", "ic")}Leave</span><span>${icon("wallet", "ic")}Pay</span><span>${icon("alert", "ic")}Inbox</span></div>
       </div></div>
-      <div class="movie__who"><div class="say say--movie" data-say-movie aria-live="polite">Watch me do the whole day.</div>${who(people[0], 0, "ppl--movie")}</div>
+      <div class="movie__who"><div class="say say--movie" data-say-movie aria-live="polite">${t("home.movie.say", "Watch me do the whole day.")}</div>${who(people[0], 0, "ppl--movie")}</div>
     </div>
   </div>
   <div class="movie__bar" aria-hidden="true"><i data-mbar></i></div>
@@ -396,8 +417,8 @@ export function movieSection() {
 
 export function daySection(o = {}) {
   const stops = o.stops || stopsDefault;
-  return `<section class="day" aria-labelledby="h-day" data-day data-tip="Watch Aisha walk through a working day.">
-  <div class="day__head"><h2 id="h-day">${o.title || "One day, from clock-in to payslip."}</h2><p>${o.lead || "Follow Aisha through a working day. Every stop is something your team does today with paper, chat or spreadsheets."}</p></div>
+  return `<section class="day" aria-labelledby="h-day" data-day data-tip="${ta("home.day.tip", "Watch Aisha walk through a working day.")}">
+  <div class="day__head"><h2 id="h-day">${o.title || t("home.day.title", "One day, from clock-in to payslip.")}</h2><p>${o.lead || t("home.day.lead", "Follow Aisha through a working day. Every stop is something your team does today with paper, chat or spreadsheets.")}</p></div>
   <div class="day__track" data-track>
     <div class="day__line"><i data-prog></i></div>
     ${stops.map(([l, t, h, p], i) => `<div class="stp ${i % 2 ? "dn" : "up"}" style="--l:${l}%"><div class="stp__c"><small>${t}</small><b>${h}</b><span>${p}</span></div><i class="stp__d"></i></div>`).join("")}
@@ -413,30 +434,29 @@ export function homeFooter() {
     <div class="footer__grid">
       <div class="footer__about">
         <a class="brand" href="/" aria-label="SublimeHR home"><img src="${site.logo}" alt="SublimeHR logo" width="38" height="34"><span>Sublime<span class="hr">HR</span></span></a>
-        <p>Powering your worklife, attendance, leave, payroll and self-service in one friendly platform.</p>
-        <div class="footer__contact"><a href="${site.phoneHref}"><i>${icon("call", "ic")}</i><span><small>Call us</small><b>${site.phone}</b></span></a><a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${icon("message", "ic")}</i><span><small>WhatsApp</small><b>Chat with us</b></span></a></div>
+        <p>${t("footer.about", "Powering your worklife, attendance, leave, payroll and self-service in one friendly platform.")}</p>
+        <div class="footer__contact">${footContact(site, (n) => icon(n, "ic"))}</div>${footExtras((n) => icon(n, "ic"))}
       </div>
-      ${col("Product", [["Features", "/features/"], ["Pricing", "/pricing/"], ["Integrations", "/integrations/"], ["Mobile app", "/software/mobile-workforce/"], ["Custom development", "/custom-development/"]])}
-      ${col("Software", [["Attendance", "/software/attendance-management/"], ["Payroll", "/software/payroll/"], ["Leave", "/software/leave-management/"], ["Self service", "/software/employee-self-service/"], ["HR analytics", "/software/reports-analytics/"]])}
-      ${col("Industries", [["Manufacturing", "/industries/#manufacturing"], ["Healthcare", "/industries/#healthcare"], ["IT &amp; Software", "/industries/#it-software"], ["Retail", "/industries/#retail"], ["Hospitality", "/industries/#hospitality"]])}
-      ${col("Company", [["About", "/about/"], ["FAQ", "/faq/"], ["Contact", "/contact/"], ["Book a demo", "/book-demo/"]])}
+      ${footCols().map(([h, l]) => col(h, l)).join("\n      ")}
     </div>
-    <div class="footer__bar"><span>&copy; ${new Date().getFullYear()} SublimeHR. All rights reserved.</span><nav aria-label="Legal"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/sitemap.xml">Sitemap</a></nav></div>
+    <div class="footer__bar"><span>${footCopy(new Date().getFullYear())}</span>${footLegalNav()}</div>
   </div>
   <div class="footer__word" aria-hidden="true">SublimeHR</div>
 </footer>`;
 }
 
 export function home2(path = "/") {
+  const S = seo("/", "SublimeHR: HR that is alive", site.description);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SublimeHR: HR that is alive</title>
-<meta name="description" content="${site.description}">
-<link rel="canonical" href="${site.url}${path}">
-<meta name="robots" content="${path === "/" ? "index, follow, max-image-preview:large, max-snippet:-1" : "noindex, nofollow"}">
+<title>${S.title}</title>
+<meta name="description" content="${S.description}">
+<link rel="canonical" href="${S.canonical || site.url + path}">
+<meta name="robots" content="${path === "/" ? S.robots(S.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1") : "noindex, nofollow"}">${S.keywords}
+${S.social({ url: site.url + path, image: site.url + site.ogImage })}
 <meta name="theme-color" content="${industries[0].color}">
 <link rel="icon" type="image/png" href="${site.logo}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -445,7 +465,7 @@ export function home2(path = "/") {
 <link rel="stylesheet" href="/assets/css/navmenu.css?v=${V}">
 <link rel="stylesheet" href="/assets/css/system.css?v=${V}">
 <link rel="stylesheet" href="/assets/css/mobile.css?v=${V}">
-<link rel="stylesheet" href="/assets/css/cast.css?v=${V}">
+<link rel="stylesheet" href="/assets/css/cast.css?v=${V}">${headExtra()}
 <script>try{if(localStorage.getItem("shr-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body class="lo" data-w="${industries[0].key}" data-clk="15" data-ft="3">
@@ -459,14 +479,14 @@ export function home2(path = "/") {
 </header>
 
 <main>
-<section class="hero" aria-labelledby="h1" data-hero data-tip="Pick an industry below. I'll change the whole office.">
+<section class="hero" aria-labelledby="h1" data-hero data-tip="${ta("home.hero.tip", "Pick an industry below. I'll change the whole office.")}">
   <div class="hero__wrap">
     <div class="hero__main">
       <div class="hero__copy">
-        <h1 id="h1">Attendance, leave and payroll in one HR system.</h1>
+        <h1 id="h1">${t("home.hero.h1", "Attendance, leave and payroll in one HR system.")}</h1>
         <p class="hero__lead" data-lead>${industries[0].lead}</p>
-        <p class="hero__fact">70+ features, 13 built-in reports, English and Arabic.</p>
-        <div class="hero__cta"><a class="btn btn--on btn--lg" href="/book-demo/">Book a free demo</a><a class="link" href="#lab">Play with it live</a></div>
+        <p class="hero__fact">${t("home.hero.fact", "70+ features, 13 built-in reports, English and Arabic.")}</p>
+        <div class="hero__cta"><a class="btn btn--on btn--lg" href="/book-demo/">${t("home.hero.cta", "Book a free demo")}</a><a class="link" href="#lab">${t("home.hero.link", "Play with it live")}</a></div>
                 <div class="tally" aria-label="Today at a glance">
                   <span><b data-t="in">412</b> in today</span><span><b data-t="leave">9</b> on leave</span><span><b data-t="swap">3</b> swaps done</span>
                 </div>
@@ -485,7 +505,7 @@ export function home2(path = "/") {
       </div>
     </div>
     <div class="dock" role="group" aria-labelledby="pick-lbl">
-      <p class="dock__lbl" id="pick-lbl">Pick your industry<small>and watch the office change</small></p>
+      <p class="dock__lbl" id="pick-lbl">${t("home.hero.pick", "Pick your industry")}<small>${t("home.hero.pickSmall", "and watch the office change")}</small></p>
       <div class="chips" data-chips>${industries.map(chip).join("")}</div>
     </div>
   </div>
@@ -493,16 +513,16 @@ export function home2(path = "/") {
 
 <div class="ticker" aria-hidden="true">${tick(ticks)}${tick(ticks2, true)}</div>
 
-<section class="prod" aria-labelledby="h-prod" data-prod data-tip="This dashboard fills as the characters work. Click the left icons to switch views.">
+<section class="prod" aria-labelledby="h-prod" data-prod data-tip="${ta("home.prod.tip", "This dashboard fills as the characters work. Click the left icons to switch views.")}">
   <div class="prod__copy">
-    <h2 id="h-prod">Behind every character, one dashboard.</h2>
-    <p>Everything the characters just did shows up here, live. HR sees who is in, who is away and what payroll will cost, without chasing anyone.</p>
+    <h2 id="h-prod">${t("home.prod.title", "Behind every character, one dashboard.")}</h2>
+    <p>${t("home.prod.lead", "Everything the characters just did shows up here, live. HR sees who is in, who is away and what payroll will cost, without chasing anyone.")}</p>
     <ul class="prod__pts">
-      <li>${icon("check", "ic")}<span>Attendance, leave and overtime in one view</span></li>
-      <li>${icon("check", "ic")}<span>Alerts for late arrivals, clashes and expiring documents</span></li>
-      <li>${icon("check", "ic")}<span>13 built-in reports, ready for the audit</span></li>
+      <li>${icon("check", "ic")}<span>${t("home.prod.point1", "Attendance, leave and overtime in one view")}</span></li>
+      <li>${icon("check", "ic")}<span>${t("home.prod.point2", "Alerts for late arrivals, clashes and expiring documents")}</span></li>
+      <li>${icon("check", "ic")}<span>${t("home.prod.point3", "13 built-in reports, ready for the audit")}</span></li>
     </ul>
-    <a class="btn" href="/software/reports-analytics/">See reports and analytics</a>
+    <a class="btn" href="/software/reports-analytics/">${t("home.prod.cta", "See reports and analytics")}</a>
   </div>
   <div class="win" aria-label="SublimeHR dashboard preview">
     <div class="win__bar"><i></i><i></i><i></i><span>${site.appUrl}/<em data-url>dashboard</em></span><em class="ind" data-dash-ind>IT company</em></div>
@@ -580,19 +600,19 @@ export function home2(path = "/") {
   </div>
 </section>
 
-<section class="rhythm" aria-labelledby="h-rhythm" data-rhythm data-tip="Touch a need around the character. It explains itself.">
+<section class="rhythm" aria-labelledby="h-rhythm" data-rhythm data-tip="${ta("home.rhythm.tip", "Touch a need around the character. It explains itself.")}">
   <div class="rhythm__copy">
-    <h2 id="h-rhythm">Every industry has its own rhythm.</h2>
-    <p class="rhythm__sub">The usual headaches</p>
+    <h2 id="h-rhythm">${t("home.rhythm.title", "Every industry has its own rhythm.")}</h2>
+    <p class="rhythm__sub">${t("home.rhythm.sub1", "The usual headaches")}</p>
     <ul class="pains" data-pains></ul>
-    <p class="rhythm__sub">Modules that fit</p>
+    <p class="rhythm__sub">${t("home.rhythm.sub2", "Modules that fit")}</p>
     <div class="rec" data-rec></div>
-    <p class="rhythm__hint">Touch a need around the character and listen to what it says.</p>
+    <p class="rhythm__hint">${t("home.rhythm.hint", "Touch a need around the character and listen to what it says.")}</p>
   </div>
   <div class="orbit" data-orbit>
     <div class="orbit__ring" aria-hidden="true"></div><div class="orbit__ring r2" aria-hidden="true"></div>
     <div class="orbit__core">
-      <div class="say say--big" data-say-core aria-live="polite">Hover a need around me.</div>
+      <div class="say say--big" data-say-core aria-live="polite">${t("home.rhythm.say", "Hover a need around me.")}</div>
       ${who(people[2], 2, "ppl--big")}
     </div>
     <ul class="orbit__spin" data-needs></ul>
@@ -603,11 +623,11 @@ ${movieSection()}
 
 ${daySection()}
 
-<section class="lab" id="lab" aria-labelledby="h-lab" data-lab data-tip="Want a tour of these? Click me and pick something to see.">
-  <div class="lab__head"><h2 id="h-lab">Try SublimeHR before you book.</h2><p>Six working mini versions of SublimeHR. Punch a clock, pick leave dates, move payroll sliders, rotate a roster. The numbers are real arithmetic. Not sure where to start? Click Subi, the robot, and it will show you.</p></div>
+<section class="lab" id="lab" aria-labelledby="h-lab" data-lab data-tip="${ta("home.lab.tip", "Want a tour of these? Click me and pick something to see.")}">
+  <div class="lab__head"><h2 id="h-lab">${t("home.lab.title", "Try SublimeHR before you book.")}</h2><p>${t("home.lab.lead", "Six working mini versions of SublimeHR. Punch a clock, pick leave dates, move payroll sliders, rotate a roster. The numbers are real arithmetic. Not sure where to start? Click Subi, the robot, and it will show you.")}</p></div>
   <div class="lab__grid">
     <article class="lc lc--clock" data-demo="clock">
-      <header><i>${icon("fingerprint", "ic")}</i><div><h3>Clock in</h3><p>Fingerprint, selfie or GPS. Grace and late rules run themselves.</p></div></header>
+      <header><i>${icon("fingerprint", "ic")}</i><div><h3>${t("home.lab.clockTitle", "Clock in")}</h3><p>${t("home.lab.clockText", "Fingerprint, selfie or GPS. Grace and late rules run themselves.")}</p></div></header>
       <div class="modes" role="radiogroup" aria-label="Punch method"><button type="button" role="radio" aria-checked="true" data-mode="fp">Fingerprint</button><button type="button" role="radio" aria-checked="false" data-mode="selfie">Selfie</button><button type="button" role="radio" aria-checked="false" data-mode="gps">GPS only</button></div>
       <div class="clk">
         <div class="clk__l">
@@ -630,7 +650,7 @@ ${daySection()}
       <div class="hist"><small>This week</small><ul data-hist><li><span>Mon</span><b>08:49</b><em class="ok">On time</em></li><li><span>Tue</span><b>09:07</b><em class="gr">Grace</em></li><li><span>Wed</span><b>08:52</b><em class="ok">On time</em></li><li data-today><span>Today</span><b>--:--</b><em>Waiting</em></li></ul></div>
     </article>
     <article class="lc lc--leave" data-demo="leave">
-      <header><i>${icon("calendar", "ic")}</i><div><h3>Request leave</h3><p>Pick two dates. Weekends are skipped.</p></div></header>
+      <header><i>${icon("calendar", "ic")}</i><div><h3>${t("home.lab.leaveTitle", "Request leave")}</h3><p>${t("home.lab.leaveText", "Pick two dates. Weekends are skipped.")}</p></div></header>
       <div class="modes" role="radiogroup" aria-label="Leave type"><button type="button" role="radio" aria-checked="true" data-ltype="annual">Annual</button><button type="button" role="radio" aria-checked="false" data-ltype="sick">Sick</button><button type="button" role="radio" aria-checked="false" data-ltype="comp">Comp-off</button></div>
       <p class="ltype" data-linfo></p>
       <div class="lcal" data-lcal></div>
@@ -639,7 +659,7 @@ ${daySection()}
       <p class="lflow" data-lflow aria-live="polite"></p>
     </article>
     <article class="lc lc--pay" data-demo="pay">
-      <header><i>${icon("wallet", "ic")}</i><div><h3>Payroll</h3><p>Overtime and unpaid leave flow into the payslip.</p></div></header>
+      <header><i>${icon("wallet", "ic")}</i><div><h3>${t("home.lab.payTitle", "Payroll")}</h3><p>${t("home.lab.payText", "Overtime and unpaid leave flow into the payslip.")}</p></div></header>
       <div class="net"><small>Net pay, March</small><b data-net>0</b></div>
       <div class="split" aria-hidden="true"><i data-s1></i><i data-s2></i><i data-s3></i></div>
       <div class="rows"><div><span>Basic and allowance</span><b>5,100</b></div><div><span>Overtime <em data-ot-h>6</em> h</span><b class="plus" data-ot-v>+ 0</b></div><div><span>Unpaid leave <em data-ul-d>1</em> d</span><b class="minus" data-ul-v>- 0</b></div></div>
@@ -650,7 +670,7 @@ ${daySection()}
       <p class="lflow" data-sent aria-live="polite"></p>
     </article>
     <article class="lc lc--perm">
-      <header><i>${icon("shield", "ic")}</i><div><h3>Permissions</h3><p>Switch roles, flip access, see what they see.</p></div></header>
+      <header><i>${icon("shield", "ic")}</i><div><h3>${t("home.lab.permTitle", "Permissions")}</h3><p>${t("home.lab.permText", "Switch roles, flip access, see what they see.")}</p></div></header>
       <div class="modes modes--4" role="radiogroup" aria-label="Role"><button type="button" role="radio" aria-checked="true" data-role-p="0">Employee</button><button type="button" role="radio" aria-checked="false" data-role-p="1">Manager</button><button type="button" role="radio" aria-checked="false" data-role-p="2">HR</button><button type="button" role="radio" aria-checked="false" data-role-p="3">Admin</button></div>
       <ul class="perms" data-perms></ul>
       <div class="pmenu" data-pmenu><small>What they see in the menu</small><div data-pmenu-in></div></div>
@@ -658,7 +678,7 @@ ${daySection()}
       <p class="audit"><i></i>Last changed by Priya, 2 minutes ago</p>
     </article>
     <article class="lc lc--here">
-      <header><i>${icon("users", "ic")}</i><div><h3>Who's in</h3><p>Scrub through the morning and watch the board fill.</p></div></header>
+      <header><i>${icon("users", "ic")}</i><div><h3>${t("home.lab.hereTitle", "Who's in")}</h3><p>${t("home.lab.hereText", "Scrub through the morning and watch the board fill.")}</p></div></header>
       <div class="here__top"><b data-here-t>08:00</b><span data-here-n>0 of 24 in</span></div>
       <input type="range" min="450" max="600" value="480" data-here aria-label="Time of morning">
       <div class="here" data-here-grid></div>
@@ -667,7 +687,7 @@ ${daySection()}
       <p class="note"><i class="dot ok"></i><span data-hk-ok>0</span> on time <i class="dot late"></i><span data-hk-late>0</span> late <i class="dot off"></i><span data-hk-off>24</span> not yet</p>
     </article>
     <article class="lc lc--roster" data-demo="roster">
-      <header><i>${icon("repeat", "ic")}</i><div><h3>Shift roster</h3><p>Click a shift to rotate it. Coverage is checked live, so no day goes understaffed.</p></div></header>
+      <header><i>${icon("repeat", "ic")}</i><div><h3>${t("home.lab.rosterTitle", "Shift roster")}</h3><p>${t("home.lab.rosterText", "Click a shift to rotate it. Coverage is checked live, so no day goes understaffed.")}</p></div></header>
       <p class="legend"><span class="lg1"><span class="M">M</span>Morning</span><span class="lg1"><span class="E">E</span>Evening</span><span class="lg1"><span class="N">N</span>Night</span><span class="lg1"><span class="O">O</span>Day off</span><span class="lg1 lg1--n"><span class="cvk">2</span>people on the morning shift, and each day needs at least 2</span></p>
       <div class="roster" data-roster></div>
       <p class="cover" data-cover aria-live="polite"></p>
@@ -675,18 +695,18 @@ ${daySection()}
   </div>
 </section>
 
-<section class="peek" aria-labelledby="h-peek" data-tip="Flip a card. The curious ones learn the most.">
+<section class="peek" aria-labelledby="h-peek" data-tip="${ta("home.peek.tip", "Flip a card. The curious ones learn the most.")}">
   <div class="peek__head">
-    <h2 id="h-peek">Things you didn't know HR could do.</h2>
-    <p>Each of these is a question your team asks every month. Turn a card over for the answer.</p>
+    <h2 id="h-peek">${t("home.peek.title", "Things you didn't know HR could do.")}</h2>
+    <p>${t("home.peek.lead", "Each of these is a question your team asks every month. Turn a card over for the answer.")}</p>
   </div>
   <div class="peek__grid">
     ${peeks.map(([q, a, d, c], i) => `<button class="pk pk--${c} pk--${i + 1}" type="button" aria-pressed="false"><span class="pk__in"><span class="pk__f"><span class="pk__q">${q}</span><i class="pk__m" aria-hidden="true">?</i></span><span class="pk__b"><span class="pk__a">${a}</span><span class="pk__d">${d}</span></span></span></button>`).join("")}
   </div>
 </section>
 
-<section class="roles" aria-labelledby="h-roles" data-roles data-tip="Same data, four screens. Pick a role to see what they see.">
-  <div class="roles__head"><h2 id="h-roles">Everyone sees a different company.</h2><p>One set of records, four different screens. Pick a role and use its screen: clock in as an employee, approve as a manager, search as HR, close payroll as finance.</p></div>
+<section class="roles" aria-labelledby="h-roles" data-roles data-tip="${ta("home.roles.tip", "Same data, four screens. Pick a role to see what they see.")}">
+  <div class="roles__head"><h2 id="h-roles">${t("home.roles.title", "Everyone sees a different company.")}</h2><p>${t("home.roles.lead", "One set of records, four different screens. Pick a role and use its screen: clock in as an employee, approve as a manager, search as HR, close payroll as finance.")}</p></div>
   <div class="roles__grid">
     <div class="roles__tabs" role="tablist" aria-label="Roles">
       ${roles.map(([t, pi, s], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-r="${i}"><span class="rb">${who(people[pi], pi, "ppl--bust")}</span><span><b>${t}</b><small>${s}</small></span></button>`).join("")}
@@ -754,54 +774,54 @@ ${daySection()}
   </div>
 </section>
 
-<section class="mods" aria-labelledby="h-mods" data-tip="Ten modules, one employee record.">
-  <div class="mods__head"><h2 id="h-mods">Everything behind the people.</h2><a class="link link--ink" href="/features/">See all features</a></div>
+<section class="mods" aria-labelledby="h-mods" data-tip="${ta("home.mods.tip", "Ten modules, one employee record.")}">
+  <div class="mods__head"><h2 id="h-mods">${t("home.mods.title", "Everything behind the people.")}</h2><a class="link link--ink" href="/features/">${t("home.mods.link", "See all features")}</a></div>
   <div class="mods__grid">
-    ${modules.map((m, i) => `<a class="md md--${i % 5}" href="/software/${m.slug}/"><i class="md__ic">${icon(m.icon, "ic")}</i><b>${m.name}</b><span>${m.short}</span><p class="md__d">${m.summary}</p><ul>${m.features.slice(0, 3).map((f) => `<li>${f}</li>`).join("")}</ul><em class="md__go">Read more</em></a>`).join("")}
+    ${modules.map((m, i) => `<a class="md md--${i % 5}" href="/software/${m.slug}/"><i class="md__ic">${icon(m.icon, "ic")}</i><b>${m.name}</b><span>${m.short}</span><p class="md__d">${m.summary}</p><ul>${m.features.slice(0, 3).map((f) => `<li>${f}</li>`).join("")}</ul><em class="md__go">${t("home.mods.more", "Read more")}</em></a>`).join("")}
   </div>
 </section>
 
 <section class="why" aria-labelledby="h-why">
-  <h2 id="h-why">Little things that save HR time.</h2>
+  <h2 id="h-why">${t("home.why.title", "Little things that save HR time.")}</h2>
   <div class="why__grid">
-    ${why.map(([ic, t, d], i) => `<div class="wy wy--${i}"><span class="wy__bg" aria-hidden="true">${icon(ic, "ic")}</span><i>${icon(ic, "ic")}</i><h3>${t}</h3><p>${d}</p>${i === 5 ? '<a class="wy__cta" href="/custom-development/">See custom development</a>' : ""}${i === 0 ? '<ul class="wy__tags"><li>Office</li><li>Remote</li><li>Hybrid</li><li>Shift-based</li><li>Field teams</li></ul><div class="wy__stats"><span><b>70+</b>feature areas</span><span><b>' + modules.length + '</b>modules</span><span><b>13</b>reports</span></div>' : ""}</div>`).join("")}
+    ${why.map(([ic, wt, d], i) => `<div class="wy wy--${i}"><span class="wy__bg" aria-hidden="true">${icon(ic, "ic")}</span><i>${icon(ic, "ic")}</i><h3>${wt}</h3><p>${d}</p>${i === 5 ? '<a class="wy__cta" href="/custom-development/">' + t("home.why.cta", "See custom development") + '</a>' : ""}${i === 0 ? '<ul class="wy__tags">' + c("home.why.tags", ["Office", "Remote", "Hybrid", "Shift-based", "Field teams"], { label: "Work styles (first why card)", group: "Home page" }).map((x) => "<li>" + x + "</li>").join("") + '</ul><div class="wy__stats"><span><b>70+</b>feature areas</span><span><b>' + modules.length + '</b>modules</span><span><b>13</b>reports</span></div>' : ""}</div>`).join("")}
   </div>
 </section>
 
 <section class="score" aria-label="SublimeHR in numbers">
   <div class="score__card">
-    <div class="sc1"><b data-count="70" data-suf="+">70+</b><span>Feature areas</span><small>From hire to retire, in one employee record</small></div>
-    <div class="sc1"><b data-count="13">13</b><span>Built-in reports</span><small>Audit-ready and exportable in a click</small></div>
-    <div class="sc1"><b data-count="2">2</b><span>Panels</span><small>One for admin and HR, one for employees</small></div>
-    <div class="sc1 sc1--lang"><b data-lang>EN</b><span>Languages</span><small>Left to right and right to left, switch in a tap</small></div>
+    <div class="sc1"><b data-count="70" data-suf="+">70+</b><span>${t("home.score.n1", "Feature areas")}</span><small>${t("home.score.s1", "From hire to retire, in one employee record")}</small></div>
+    <div class="sc1"><b data-count="13">13</b><span>${t("home.score.n2", "Built-in reports")}</span><small>${t("home.score.s2", "Audit-ready and exportable in a click")}</small></div>
+    <div class="sc1"><b data-count="2">2</b><span>${t("home.score.n3", "Panels")}</span><small>${t("home.score.s3", "One for admin and HR, one for employees")}</small></div>
+    <div class="sc1 sc1--lang"><b data-lang>EN</b><span>${t("home.score.n4", "Languages")}</span><small>${t("home.score.s4", "Left to right and right to left, switch in a tap")}</small></div>
   </div>
 </section>
 
-<section class="ask" id="ask" aria-labelledby="h-ask" data-ask data-tip="Ask me anything about SublimeHR.">
+<section class="ask" id="ask" aria-labelledby="h-ask" data-ask data-tip="${ta("home.ask.tip", "Ask me anything about SublimeHR.")}">
   <div class="ask__copy">
-    <h2 id="h-ask">Ask Subi anything.</h2>
-    <p>Pick a question or type your own. Subi answers instantly.</p>
+    <h2 id="h-ask">${t("home.ask.title", "Ask Subi anything.")}</h2>
+    <p>${t("home.ask.lead", "Pick a question or type your own. Subi answers instantly.")}</p>
     <div class="ask__qs" data-qs></div>
   </div>
   <div class="chat">
     <div class="chat__top"><span class="chat__av"><span class="s-head"><span class="s-scr"><b></b><b></b></span></span></span><b>Subi</b><em>Online</em></div>
-    <div class="chat__log" data-log aria-live="polite"><div class="msg bot">Hi, I'm Subi. Pick a question on the left or type your own.</div>
-      <div class="chat__hint"><b>Popular right now</b><div><button type="button" data-hq="2">How quickly can we go live?</button><button type="button" data-hq="3">Do you offer a free trial or demo?</button><button type="button" data-hq="5">Can employees punch in from mobile?</button></div><p>Or ask in your own words below. A real person replies within one business day.</p></div></div>
-    <form class="chat__foot" data-ask-form><label class="vh" for="ask-in">Ask a question</label><input id="ask-in" placeholder="For example: Do you support biometric devices?" autocomplete="off"><button type="submit" aria-label="Send">${icon("send", "ic")}</button></form>
+    <div class="chat__log" data-log aria-live="polite"><div class="msg bot">${t("home.ask.hello", "Hi, I'm Subi. Pick a question on the left or type your own.")}</div>
+      <div class="chat__hint"><b>${t("home.ask.popular", "Popular right now")}</b><div><button type="button" data-hq="2">How quickly can we go live?</button><button type="button" data-hq="3">Do you offer a free trial or demo?</button><button type="button" data-hq="5">Can employees punch in from mobile?</button></div><p>${t("home.ask.note", "Or ask in your own words below. A real person replies within one business day.")}</p></div></div>
+    <form class="chat__foot" data-ask-form><label class="vh" for="ask-in">Ask a question</label><input id="ask-in" placeholder="${ta("home.ask.placeholder", "For example: Do you support biometric devices?")}" autocomplete="off"><button type="submit" aria-label="Send">${icon("send", "ic")}</button></form>
   </div>
 </section>
 
-<section class="meet" aria-labelledby="h-meet" data-tip="Ready? Book a walkthrough.">
+<section class="meet" aria-labelledby="h-meet" data-tip="${ta("home.meet.tip", "Ready? Book a walkthrough.")}">
   <div class="meet__wrap">
     <div class="meet__in">
-      <h2 id="h-meet">Meet your workforce.</h2>
-      <p>A 30-minute walkthrough, built around how your industry really works.</p>
-      <ul class="meet__pts"><li>${icon("check", "ic")}Free, no commitment</li><li>${icon("check", "ic")}Built around your industry</li><li>${icon("check", "ic")}Live in days</li></ul>
-      <div class="hero__cta"><a class="btn btn--on btn--lg" href="/book-demo/">Book a free demo</a><a class="link" href="/pricing/">See pricing</a></div>
-      <p class="meet__alt">Different industry? <a class="link" href="/contact/">Tell us how your team works</a>.</p>
+      <h2 id="h-meet">${t("home.meet.title", "Meet your workforce.")}</h2>
+      <p>${t("home.meet.lead", "A 30-minute walkthrough, built around how your industry really works.")}</p>
+      <ul class="meet__pts"><li>${icon("check", "ic")}${t("home.meet.point1", "Free, no commitment")}</li><li>${icon("check", "ic")}${t("home.meet.point2", "Built around your industry")}</li><li>${icon("check", "ic")}${t("home.meet.point3", "Live in days")}</li></ul>
+      <div class="hero__cta"><a class="btn btn--on btn--lg" href="/book-demo/">${t("home.meet.cta", "Book a free demo")}</a><a class="link" href="/pricing/">${t("home.meet.link", "See pricing")}</a></div>
+      <p class="meet__alt">${t("home.meet.alt", "Different industry? <a class=\"link\" href=\"/contact/\">Tell us how your team works</a>.")}</p>
     </div>
     <div class="crowd" aria-hidden="true"><i class="crowd__floor"></i>
-        <span class="pop pop1">${icon("check", "ic")}Leave approved</span><span class="pop pop2">${icon("wallet", "ic")}412 payslips sent</span><span class="pop pop3">${icon("clock", "ic")}98% on time</span>
+        <span class="pop pop1">${icon("check", "ic")}${t("home.meet.pop1", "Leave approved")}</span><span class="pop pop2">${icon("wallet", "ic")}${t("home.meet.pop2", "412 payslips sent")}</span><span class="pop pop3">${icon("clock", "ic")}${t("home.meet.pop3", "98% on time")}</span>
         ${people.map((p, i) => `<div class="crowd__p" style="--i:${i};--cx:${[4, 15, 27, 61, 73, 38, 50][i]}%;--cy:${[0, 78, 0, 78, 0, 78, 0][i]}px;--cs:${[1.2, 1, 1.2, 1, 1.2, 1, 1.2][i]};--cz:${[2, 1, 2, 1, 2, 1, 2][i]}">${who(p, i, "ppl--wave")}</div>`).join("")}</div>
   </div>
 </section>
@@ -812,15 +832,15 @@ ${homeFooter()}
 <div class="guide" data-guide>
   <div class="guide__say" data-guide-say aria-live="polite"></div>
   <div class="guide__menu" data-guide-menu hidden role="menu" aria-label="Ask Subi to show you something">
-    <b>What should I show you?</b>
+    <b>${t("home.subi.menuTitle", "What should I show you?")}</b>
     ${showBtns.map(([k, ic, t]) => `<button type="button" role="menuitem" data-show="${k}">${icon(ic, "ic")}${t}</button>`).join("")}
   </div>
   <button class="subi__bot" type="button" data-guide-bot aria-label="Ask Subi, the page helper" aria-expanded="false"><i class="s-ant"></i><span class="s-head"><span class="s-scr"><b></b><b></b></span></span><span class="s-body"><i class="s-core"></i></span><i class="s-ar l"></i><i class="s-ar r"></i><i class="s-jet"></i></button>
-  <span class="subi__lbl">Ask Subi</span>
+  <span class="subi__lbl">${t("home.subi.label", "Ask Subi")}</span>
   <i class="guide__thumb" data-thumb aria-hidden="true"></i>
 </div>
 <button class="fab" type="button" data-sound aria-pressed="false" aria-label="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w1" d="M16.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M19 6.5a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>Sound off</span></button>
-<div class="nudge" data-nudge hidden>Turn the sound on for the full demo.</div>
+<div class="nudge" data-nudge hidden>${t("home.sound.nudge", "Turn the sound on for the full demo.")}</div>
 ${themeFab()}
 <button class="topbtn" type="button" data-top aria-label="Back to top">${icon("arrow-up", "ic")}</button>
 <script src="/assets/js/home2.js?v=${V}" defer></script>
