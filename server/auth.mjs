@@ -64,12 +64,16 @@ export async function requireUser(req, res, next) {
   const d = readToken(cookies(req)[COOKIE]);
   if (d) {
     const user = await col("users").findOne({ username: d.u, disabled: { $ne: true } });
-    if (user && (user.tokenVersion || 0) === d.v) { req.user = user; return next(); }
+    if (user && (user.tokenVersion || 0) === d.v) {
+      req.user = user;
+      if (!user.lastSeen || Date.now() - user.lastSeen > 60000) col("users").updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } }).catch(() => {});
+      return next();
+    }
   }
   res.status(401).json({ ok: false, error: "Please sign in." });
 }
 export const requireAdmin = (req, res, next) => (req.user?.role === "admin" ? next() : res.status(403).json({ ok: false, error: "Only an admin can do this." }));
-export const publicUser = (u) => ({ username: u.username, name: u.name || u.username, role: u.role, lastLogin: u.lastLogin, createdAt: u.createdAt, disabled: !!u.disabled });
+export const publicUser = (u) => ({ username: u.username, name: u.name || u.username, email: u.email || "", role: u.role, lastLogin: u.lastLogin, lastSeen: u.lastSeen, createdAt: u.createdAt, disabled: !!u.disabled });
 
 // first start: the owner account from .env (ADMIN_USER / ADMIN_PASSWORD) when there is no user yet
 export async function bootstrapOwner() {

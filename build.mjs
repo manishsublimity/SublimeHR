@@ -47,15 +47,41 @@ const routes = [
   ["/terms/", P.terms(), 0.2]
 ];
 
+// Google & SEO settings from the admin panel (Search engines, Structured data, AI & answer engines, Business details).
+// With nothing set, every switch is on and the pages come out exactly as the templates wrote them.
+const SS = { index: true, sitemap: true, llms: true, bots: {}, ld: {}, business: {}, robotsExtra: "", llmsExtra: "", ...(snap.settings?.seo || {}) };
+const LD_TYPES = { org: "Organization", website: "WebSite", software: "SoftwareApplication", faq: "FAQPage", crumbs: "BreadcrumbList", service: "Service" };
+const ldOff = new Set(Object.entries(LD_TYPES).filter(([k]) => SS.ld[k] === false).map(([, t]) => t));
+const B = SS.business || {};
+const bizOn = ["legalName", "email", "street", "city", "region", "postal", "country", "phone"].some((k) => String(B[k] || "").trim()) || (B.sameAs || []).length;
+function finish(html) {
+  if (SS.index === false) html = html.replace(/<meta name="robots" content="[^"]*">/g, '<meta name="robots" content="noindex, nofollow">');
+  if (SS.llms === false) html = html.replace(/<link rel="alternate" type="text\/plain" title="LLM summary" href="\/llms\.txt">/g, "");
+  if (ldOff.size || bizOn) html = html.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (m, j) => {
+    let d; try { d = JSON.parse(j); } catch { return m; }
+    const g = (d["@graph"] || [d]).filter((n) => !ldOff.has(n["@type"]));
+    for (const n of g) if (n["@type"] === "Organization" && bizOn) {
+      if (B.legalName) n.legalName = B.legalName;
+      if (B.email) n.email = B.email;
+      if (B.phone && n.contactPoint?.[0]) n.contactPoint[0].telephone = B.phone;
+      if (B.street || B.city || B.country) n.address = { "@type": "PostalAddress", ...(B.street && { streetAddress: B.street }), ...(B.city && { addressLocality: B.city }), ...(B.region && { addressRegion: B.region }), ...(B.postal && { postalCode: B.postal }), ...(B.country && { addressCountry: B.country }) };
+      if ((B.sameAs || []).length) n.sameAs = B.sameAs;
+    }
+    if (!g.length) return "";
+    return `<script type="application/ld+json">${JSON.stringify(d["@graph"] ? { ...d, "@graph": g } : g[0])}</script>`;
+  });
+  return html;
+}
+
 for (const [path, html] of routes) {
   const file = join(out, path, "index.html");
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, html);
+  writeFileSync(file, finish(html));
 }
-writeFileSync(join(out, "404.html"), P.notFound());
+writeFileSync(join(out, "404.html"), finish(P.notFound()));
 const hidden = new Set(Object.entries(snap.seo || {}).filter(([, v]) => v.noindex).map(([p]) => p));
 const today = new Date().toISOString().slice(0, 10);
-writeFileSync(
+if (SS.sitemap !== false) writeFileSync(
   join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -64,27 +90,21 @@ ${routes.filter(([p]) => !hidden.has(p)).map(([p, , pr]) => `  <url><loc>${site.
 `
 );
 
+// robots.txt: the four AI crawlers listed by name stay listed; any crawler switched off gets its own Disallow
+const BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"], MORE_BOTS = ["OAI-SearchBot", "Claude-SearchBot", "Applebot-Extended", "CCBot", "Bytespider", "meta-externalagent"];
 writeFileSync(
   join(out, "robots.txt"),
   `User-agent: *
-Allow: /
+${SS.index === false ? "Disallow: /" : "Allow: /"}
 
 # AI / answer-engine crawlers are welcome
-User-agent: GPTBot
-Allow: /
-User-agent: ClaudeBot
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: Google-Extended
-Allow: /
+${BOTS.map((b) => `User-agent: ${b}\n${SS.bots[b] === false ? "Disallow" : "Allow"}: /`).join("\n")}
 
-Sitemap: ${site.url}/sitemap.xml
-`
+${MORE_BOTS.filter((b) => SS.bots[b] === false).map((b) => `User-agent: ${b}\nDisallow: /\n\n`).join("")}${String(SS.robotsExtra || "").trim() ? String(SS.robotsExtra).trim() + "\n\n" : ""}${SS.sitemap !== false ? `Sitemap: ${site.url}/sitemap.xml\n` : ""}`
 );
 
 // llms.txt — concise, factual summary for AI answer engines (AEO/GEO)
-writeFileSync(
+if (SS.llms !== false) writeFileSync(
   join(out, "llms.txt"),
   `# SublimeHR
 
@@ -113,7 +133,7 @@ ${industries.map((i) => `- ${i.name}: ${i.blurb}`).join("\n")}
 
 ## FAQ
 ${faqs.flatMap((g) => g.items).map(([q, a]) => `- **${q}** ${a}`).join("\n")}
-`
+${String(SS.llmsExtra || "").trim() ? "\n" + String(SS.llmsExtra).trim() + "\n" : ""}`
 );
 
 writeFileSync(
@@ -138,7 +158,7 @@ if (snap.redirects?.length) writeFileSync(join(out, "_redirects"), snap.redirect
 
 if (DB) {
   // photos uploaded in the panel, so dist/ also works on a static host
-  const files = await DB.col("media.files").find().toArray();
+  const files = await DB.col("media.files").find({ "metadata.trashed": { $ne: true } }).toArray();
   if (files.length) mkdirSync(join(out, "uploads"), { recursive: true });
   for (const fl of files) await pipeline(DB.media().openDownloadStream(fl._id), createWriteStream(join(out, "uploads", fl.filename)));
   await DB.saveRegistry(registry());

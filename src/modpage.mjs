@@ -176,6 +176,7 @@ function caps(m) {
   const ex = EXTRA[m.slug]?.caps;
   const ce = CONF[m.slug]?.caps;
   const list = m.features.map((f, i) => ex ? ex[i] || [f, "", "file", "hold"] : [f, ce ? ce[i] || "" : "", iconFor(f), ["hold", "point", "hold", "type"][i % 4]]);
+  if (!list.length) return ""; // a new product with no features yet
   return `<section class="mcap" aria-labelledby="h-cap" data-mcap data-tip="${ta("module.cap.tip", "One capability at a time. Hover any tile to jump to it.")}">
   <div class="mcap__head"><h2 id="h-cap">${tf("module.cap.title", "{count} things it does for you.", { count: m.features.length })}</h2><p>${t("module.cap.lead", "Configured to your policies. No code, no add-ons.")}</p></div>
   <div class="mcap__grid">
@@ -309,7 +310,7 @@ function indStack() {
       <ul>${i.how.map((h) => `<li>${icon("check", "ic")}${esc(h)}</li>`).join("")}</ul>
       <a class="istk__go" href="/book-demo/?industry=${encodeURIComponent(i.name)}">Get a ${esc(i.name)} demo ${icon("arrow", "ic")}</a></div>
     <div class="istk__scene"><span class="istk__big" aria-hidden="true">${icon(i.icon, "ic")}</span><small>${t("industries.stack.recommended", "Recommended modules")}</small>
-      ${i.modules.map((s) => `<a class="istk__mod" href="/software/${s}/"><i>${icon(bySlugM[s].icon, "ic")}</i><span><b>${esc(bySlugM[s].name)}</b><em>${esc(bySlugM[s].short)}</em></span>${icon("arrow", "ic")}</a>`).join("")}</div>
+      ${i.modules.filter((s) => bySlugM[s]).map((s) => `<a class="istk__mod" href="/software/${s}/"><i>${icon(bySlugM[s].icon, "ic")}</i><span><b>${esc(bySlugM[s].name)}</b><em>${esc(bySlugM[s].short)}</em></span>${icon("arrow", "ic")}</a>`).join("")}</div>
   </article>`).join("")}</div>
 </section>`;
 }

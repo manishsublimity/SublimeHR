@@ -274,9 +274,8 @@ export function modulePage(slug, name, hasStory) {
       B("modules", "Module", "", { fields: [
         { k: "tagline", label: "Main title", help: "The biggest line of the page (the H1)." },
         { k: "summary", label: "Paragraph under the title", type: "long" },
-        { k: "name", label: "Module name", help: "In menus, cards and the window title." },
-        { k: "short", label: "Short line", help: "Under the name in menus and cards." },
-        { k: "icon", label: "Icon", type: "icon" }] }, at),
+        { k: "name", label: "Product name", help: "In menus, cards and the window title." },
+        { k: "short", label: "Short line", help: "Under the name in menus and cards." }] }, at),
       ...(hasStory ? [B("modules.conf", "Office scene", "", { fields: [scene("hero")] }, conf)] : [])] },
     { id: "problem", name: "Problem & solution", about: "The problem this module solves, the solution and the benefits.", fields: [
       B("modules", "Module", "", { fields: [{ k: "problem", label: "The problem", type: "long" }, { k: "solution", label: "The solution", type: "long" }, { k: "benefits", label: "Benefits", type: "lines", help: "One per line." }] }, at)] },
@@ -303,28 +302,55 @@ export function modulePage(slug, name, hasStory) {
     { id: "uses", name: "Where it shines", about: "Three situations where teams reach for it first.", fields: [B("modules", "Module", "", { fields: [{ k: "useCases", label: "Situations", type: "lines" }] }, at)] },
     { id: "faqs", name: "FAQs", about: "The questions Subi offers on this page; also sent to Google as FAQ data.", fields: [
       B("modules", "Module", "", { fields: [{ k: "faqs", label: "Questions", type: "rows", cols: [{ label: "Question", type: "long" }, { label: "Answer", type: "long" }] }] }, at)] });
-  return { id: "module-" + slug, name, path: `/software/${slug}/`, seo: `/software/${slug}/`, what: "Module page", tabs };
+  return { id: "module-" + slug, name, path: `/software/${slug}/`, seo: `/software/${slug}/`, what: "Product page", product: slug, tabs };
 }
 
+const plain = (v) => String(v ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
+const FOOT_TABS = {
+  about: { id: "about", name: "Logo & about", about: "The text under the footer logo. The logo itself, the phone number and the WhatsApp link are in Company details.", fields: [
+    T("footer.about", "Text under the logo (home page)", "", { long: true }), T("footer.about2", "Text under the logo (other pages)", "", { long: true })] },
+  touch: { id: "touch", name: "Get in touch", about: "The contact part of the footer. Switch each way of reaching you on or off; email and address show once they are filled in.", fields: [
+    B("footer.touch", "Get in touch", "", { fields: [
+      { k: "title", label: "Title over the links", help: "Leave empty for no title." },
+      { k: "text", label: "Line under the title", type: "long", help: "Leave empty for no line." },
+      { k: "email", label: "Email address", sw: { b: "footer.show", k: "email" } },
+      { k: "address", label: "Address", type: "long", sw: { b: "footer.show", k: "address" } }] }),
+    T("footer.callLabel", "Call: small word"), T("footer.waLabel", "WhatsApp: small word"), T("footer.waText", "WhatsApp: line"),
+    T("footer.mailLabel", "Email: small word"), T("footer.addrLabel", "Address: small word")] },
+  social: { id: "social", name: "Social links", about: "Round buttons under the contact links. A network with no address stays hidden.", fields: [
+    B("footer.social", "Networks", "", { rows: ["Network", { label: "Goes to", type: "link" }], add: "Add a network" })] },
+  news: { id: "news", name: "Newsletter", about: "An email sign-up box. Sign-ups arrive in Enquiries as Newsletter.", fields: [
+    B("footer.news", "Sign-up", "", { fields: [
+      { k: "title", label: "Title" }, { k: "text", label: "Line under it", type: "long" }, { k: "placeholder", label: "Hint inside the box" },
+      { k: "button", label: "Button words" }, { k: "thanks", label: "Thank-you message" }] })] },
+  last: { id: "last", name: "Last line", about: "The bottom line of every page: the copyright and the legal links.", fields: [
+    B("footer.copy", "Copyright", "", { fields: [{ k: "text", label: "Copyright line", help: "{year} turns into the current year by itself." }] }),
+    B("footer.legal", "Legal links", "Drag the dots to change the order.", { links: true })] }
+};
 export const MENUS = [
-  { id: "header", name: "Header menu", path: "/", seo: null, what: "The menu at the top of every page",
+  { id: "header", name: "Header", path: "/", seo: null, what: "The menu at the top of every page",
+    switches: [{ b: "nav.show", k: "button", tab: "button", label: "Show the button" }],
     tabs: [
-      { id: "top", name: "Top links", about: "The words in the menu bar, left to right, and the button on the right. The module list fills in by itself.", fields: [
-        T("nav.product", "Product"), T("nav.industries", "Industries"), T("nav.pricing", "Pricing"), T("nav.integrations", "Integrations"), T("nav.company", "Company"),
-        T("nav.cta", "Button (desktop)"), T("nav.cta2", "Button (phone menu)")] },
-      { id: "product", name: "Product drop-down", about: "The panel beside the module list when Product opens.", fields: [T("nav.productTitle", "Title"), T("nav.productText", "Line", "", { long: true }), T("nav.productCta", "Link")] },
-      { id: "company", name: "Company drop-down", about: "The links under Company, each with a small line.", fields: [
-        T("nav.companyTitle", "Title"), T("nav.companyText", "Line"), T("nav.companyCta", "Link"),
-        T("nav.about", "About: link"), T("nav.aboutSmall", "About: small line"), T("nav.custom", "Custom development: link"), T("nav.customSmall", "Custom development: small line"),
-        T("nav.faq", "FAQ: link"), T("nav.faqSmall", "FAQ: small line"), T("nav.contact", "Contact: link"), T("nav.contactSmall", "Contact: small line")] }] },
-  { id: "footer", name: "Footer menu", path: "/", seo: null, what: "The bottom of every page",
-    tabs: [
-      { id: "about", name: "Logo & about", about: "The text under the footer logo and the contact labels. The logo itself is in Company details.", fields: [
-        T("footer.about", "Text under the logo (home page)", "", { long: true }), T("footer.about2", "Text under the logo (other pages)", "", { long: true }),
-        T("footer.callLabel", "Call label"), T("footer.waLabel", "WhatsApp label"), T("footer.waText", "WhatsApp line"), T("footer.rights", "Rights line")] },
-      { id: "columns", name: "Link columns", about: "The columns of links. Drag to reorder.", fields: [
-        B("footer.columns", "Columns", "", { rows: ["Column title", { label: "Links", type: "rows", cols: ["Words", "Opens (address)"] }] })] },
-      { id: "legal", name: "Legal links", about: "The small links at the very bottom.", fields: [B("footer.legal", "Links", "", { rows: ["Words", "Opens (address)"] })] }] }
+      { id: "menu", name: "Menu links", about: "The links in the menu bar, left to right. Drag the dots to change the order. A link with sub-links opens a drop-down; Product lists your products by itself.", fields: [
+        B("nav.menu", "Links", "", { menu: true }, { path: ["items"] })] },
+      { id: "panels", name: "Drop-down panels", about: "The panel beside the links when a drop-down opens: a title, a line and one link.", fields: [
+        B("nav.menu", "Panels", "", { panels: true }, { path: ["items"] })] },
+      { id: "button", name: "Button", about: "The button on the right of the menu bar, and at the bottom of the phone menu.", fields: [
+        B("nav.menu", "Button", "", { fields: [{ k: "label", label: "Words on the button" }, { k: "phone", label: "Words in the phone menu" }, { k: "href", label: "Goes to", type: "link" }] }, { path: ["button"] })] }] },
+  { id: "footer", name: "Footer", path: "/", seo: null, what: "The bottom of every page",
+    switches: [
+      { b: "footer.show", k: "call", at: "footer.callLabel", label: "Show" },
+      { b: "footer.show", k: "whatsapp", at: "footer.waLabel", label: "Show" },
+      { b: "footer.show", k: "email", off: true },
+      { b: "footer.show", k: "address", off: true },
+      { b: "footer.show", k: "social", tab: "social", off: true, label: "Show the social links" },
+      { b: "footer.show", k: "news", tab: "news", off: true, label: "Show the sign-up" },
+      { b: "footer.show", k: "legal", at: "footer.legal", label: "Show" }],
+    // keys are read from these tabs; the editor shows make(B): one tab per link column
+    tabs: [FOOT_TABS.about, { id: "columns", name: "Link columns", fields: [B("footer.columns", "Columns", "", { links: true })] }, FOOT_TABS.touch, FOOT_TABS.social, FOOT_TABS.news, FOOT_TABS.last],
+    make: (data) => [FOOT_TABS.about,
+      ...(data["footer.columns"] || []).map(([t], i) => ({ id: "col-" + i, name: plain(t) || `Column ${i + 1}`, about: "One column of links. Add a column with + Column; the same links are in Menus.", fields: [B("footer.columns", "Column", "", { column: i }, { noReset: true })] })),
+      FOOT_TABS.touch, FOOT_TABS.social, FOOT_TABS.news, FOOT_TABS.last] }
 ];
 
 export const SETTINGS = [

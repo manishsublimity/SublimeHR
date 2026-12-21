@@ -42,7 +42,7 @@ router.get("/pages", async (req, res) => {
 });
 
 // ---- website forms ----------------------------------------------------------------------------
-const FORMS = { book_demo: "Book a demo", request_quote: "Get a quote", contact_sales: "Contact" };
+const FORMS = { book_demo: "Book a demo", request_quote: "Get a quote", contact_sales: "Contact", newsletter: "Newsletter" };
 const clip = (v, n = 2000) => String(v ?? "").trim().slice(0, n);
 
 router.post("/leads", express.text({ type: "*/*", limit: "64kb" }), async (req, res) => {
@@ -52,17 +52,18 @@ router.post("/leads", express.text({ type: "*/*", limit: "64kb" }), async (req, 
   const form = FORMS[p.intent] ? p.intent : "contact_sales";
   const errors = [];
   const email = clip(p.email, 200).toLowerCase();
-  if (!clip(p.name)) errors.push("Please enter your name.");
+  const news = form === "newsletter"; // the footer sign-up asks for an email only
+  if (!news && !clip(p.name)) errors.push("Please enter your name.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.push("Please enter a valid email.");
-  if (!/\d{6,}/.test(String(p.phone || "").replace(/\D/g, ""))) errors.push("Please enter a valid phone number.");
-  if (form !== "contact_sales" && !clip(p.company)) errors.push("Please enter your company.");
+  if (!news && !/\d{6,}/.test(String(p.phone || "").replace(/\D/g, ""))) errors.push("Please enter a valid phone number.");
+  if (!news && form !== "contact_sales" && !clip(p.company)) errors.push("Please enter your company.");
   if (errors.length) return res.status(422).json({ ok: false, errors });
   const now = Date.now(), times = (recent.get(email) || []).filter((t) => now - t < 3600e3);
   if (times.length >= MAX_PER_HOUR) return res.status(429).json({ ok: false, errors: ["Too many requests from this email. Please try again in an hour."] });
   times.push(now); recent.set(email, times);
 
   const count = await col("enquiries").countDocuments({ form });
-  const prefix = { book_demo: "BD", request_quote: "GQ", contact_sales: "CT" }[form];
+  const prefix = { book_demo: "BD", request_quote: "GQ", contact_sales: "CT", newsletter: "NL" }[form];
   const doc = {
     ref: `${prefix}-${String(count + 1).padStart(4, "0")}`, form, formName: FORMS[form], status: "new", createdAt: new Date(),
     name: clip(p.name, 200), email, phone: clip(p.phone, 60), company: clip(p.company, 200), size: clip(p.size, 40), industry: clip(p.industry, 100),
@@ -75,7 +76,7 @@ router.post("/leads", express.text({ type: "*/*", limit: "64kb" }), async (req, 
   // also send it on to the Google Apps Script (sheet + email alerts), if one is set in Company details
   const site = await current("site");
   const endpoint = site?.formEndpoint;
-  if (endpoint && /^https:\/\/script\.google\.com\//.test(endpoint)) {
+  if (!news && endpoint && /^https:\/\/script\.google\.com\//.test(endpoint)) {
     fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...p, client_ip: req.ip }), redirect: "follow", signal: AbortSignal.timeout(15000) })
       .then((r) => r.json()).then((r) => col("enquiries").updateOne({ _id: doc._id }, { $set: { forwarded: !!r?.ok, forwardedAt: new Date() } }))
       .catch((e) => col("enquiries").updateOne({ _id: doc._id }, { $set: { forwarded: false, forwardError: String(e.message || e).slice(0, 200) } }));

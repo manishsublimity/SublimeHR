@@ -20,7 +20,7 @@ export const site = c("site", {
   ogImage: "/assets/img/og-image.png"
 }, {"label":"Company details","group":"Site settings","help":"Name, phone, WhatsApp, logo and the form address used on every page."});
 
-export const modules = c("modules", [
+export const allModules = c("modules", [
   {
     slug: "employee-management",
     name: "Employee Management",
@@ -454,6 +454,8 @@ export const modules = c("modules", [
     ]
   }
 ], {"label":"Software modules","group":"Module pages","help":"The ten module pages: name, tagline, problem, solution, benefits, features, use cases and FAQ.","title":"name"});
+// a product taken offline in the admin panel leaves every page, menu, list and the sitemap
+export const modules = allModules.filter((m) => !m.offline);
 
 export const reports = c("reports", [
   ["Event Sheet Report", "Legacy timesheet / event log view"],

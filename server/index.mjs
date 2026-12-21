@@ -40,7 +40,7 @@ app.use("/admin", express.static(adminDir, { index: "index.html" }));
 
 // uploaded photos (from MongoDB, so they work before the next build too)
 app.get("/uploads/:name", async (req, res, next) => {
-  const f = await col("media.files").findOne({ filename: req.params.name });
+  const f = await col("media.files").findOne({ filename: req.params.name, "metadata.trashed": { $ne: true } });
   if (!f) return next();
   res.setHeader("Content-Type", f.metadata?.type || "application/octet-stream");
   res.setHeader("Cache-Control", "public, max-age=86400");

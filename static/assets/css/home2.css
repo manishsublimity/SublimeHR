@@ -1884,3 +1884,14 @@ body[data-w="factory"] [data-outfit="vest"] .ofit { background: linear-gradient(
 [data-outfit="blazer"][data-i="5"] { --sleeve: #2F6B53; --fore: #2F6B53; } [data-outfit="blazer"][data-i="5"] .ppl__body { background: #2F6B53; }
 [data-outfit="blazer"][data-i="6"] { --sleeve: #5B3F7E; --fore: #5B3F7E; } [data-outfit="blazer"][data-i="6"] .ppl__body { background: #5B3F7E; }
 .crowd { position: relative; } .crowd::before { content: ""; position: absolute; left: 4%; right: 4%; bottom: 0; top: 14%; border-radius: 50% 50% 0 0 / 80% 80% 0 0; background: radial-gradient(ellipse at 50% 85%, rgba(255,255,255,.3), rgba(255,255,255,.08) 55%, transparent 72%); pointer-events: none; }
+
+/* footer parts switched on from the admin panel: get in touch title, address, social links, newsletter */
+.ftouch__t { font: 600 16px/1.3 var(--f-d); color: var(--ink); } .ftouch__p { font-size: 14px; color: var(--ink2); margin: -4px 0 2px; }
+.footer__contact .faddr { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; background: color-mix(in srgb, var(--world) 9%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--world) 22%, #fff); }
+.footer__contact .faddr i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--world); font-style: normal; } .footer__contact .faddr i .ic { width: 20px; height: 20px; color: var(--on); }
+.footer__contact .faddr > span { display: grid; gap: 1px; min-width: 0; } .footer__contact .faddr small { font-size: 11.5px; font-weight: 700; color: var(--ink2); } .footer__contact .faddr b { font: 600 15px/1.3 var(--f-d); color: var(--ink); }
+.fsoc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fsoc a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--world); color: var(--on); transition: transform .3s var(--ease-pop); } .fsoc a:hover { transform: translateY(-2px); } .fsoc .ic { width: 18px; height: 18px; }
+.fnews { display: grid; gap: 6px; margin-top: 16px; } .fnews label { font: 600 16px/1.3 var(--f-d); color: var(--ink); } .fnews p { margin: 0; font-size: 14px; color: var(--ink2); }
+.fnews__row { display: flex; gap: 8px; flex-wrap: wrap; } .fnews__row input { flex: 1 1 180px; min-width: 0; height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--world) 30%, #fff); font: inherit; background: #fff; color: var(--ink); } .fnews__row .btn { height: 44px; }
+.fnews__msg { font-size: 13px; font-weight: 600; color: var(--ink2); min-height: 1em; }

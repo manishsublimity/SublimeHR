@@ -31,23 +31,33 @@ server/index.mjs (Express) ── /admin (panel) ── /admin/api ── /api (
 
 ## The panel
 
-The rail is grouped the way an editor thinks: **Content** (Pages, Software modules, FAQs, Photos), **Menus** (Header menu, Footer menu), **Inbox** (Enquiries) and **Settings** (Site settings, Google & SEO, Link redirection, Users, Activity log).
+The rail is grouped the way an editor thinks: **Content** (Pages, Products, FAQs), **Menus, header & footer** (Menus, Header, Footer), **Inbox** (Enquiries), **Google & SEO** (Pages & titles, Search engines, Business details, Structured data, AI & answer engines, Verification, Tracking & ads, Link redirection, More settings) and **Settings** (Site details, Users, Activity log, Deleted items). Photos open from Site details and from every picture field.
+
+Every screen has the same top bar: back, title, the screen's own buttons, **+ Quick add** (Ctrl K jumps to any screen or job), the bell (new enquiries, drafts waiting, people who asked for a new password) and your account menu. Ctrl S saves on any screen with a Save button. Lists show 10 rows a page (20, 50 or 100 can be picked and are remembered) and every row has a ⋮ menu. Help sits behind the (i) next to a label.
 
 | Screen | What it does |
 |---|---|
-| Dashboard | Unread enquiries, enquiries over 7/30/90/365 days with a daily chart and per-form totals, pages ready for Google, drafts waiting to be published, latest changes, last publish |
-| Pages | A table of every page: number, name and address, what you change there, status (Live or Draft waiting), Edit and View. Search finds any text on the website and opens the right page and section |
-| Page editor | The page's sections as tabs **in the order they appear on the website** (Home: Banner, Industry stories, Dashboard, Industry rhythm, Phone walkthrough, One day, Try it live, Flip cards, Role screens, Modules, Why SublimeHR, Numbers, Ask Subi, Closing band, Subi & sound). Each tab starts with one plain sentence about the section, then fields with human labels and help ("Main title", "Job titles of the seven people", "What it says"). Lists are numbered cards with move, duplicate and remove; lists of short lines are one per line; icons, colours and photos have pickers; comparison cells are Tick, Dash or Words. Buttons: View page, Preview (desktop or phone), History (every field of the page), Back to the original, Save draft, Publish changes |
-| Google & sharing (right of each page) | **Google**: preview, checks (title and description length, brand, focus keyword), focus keyword, SEO title and meta description with length meters. **Social sharing**: share card preview, title, description and picture for Facebook, WhatsApp and LinkedIn, and separate X fields that fall back to them. **Search rules** (this page only): hide from Google, do not follow links, no text under the title, keep pictures out of Google Images, no saved copy, no share preview. **Advanced**: keywords, canonical address |
-| Software modules | The ten module pages, each with its own editor (Banner, Problem & solution, Features, Before & after, Capabilities, Live demo or Flip cards, Where it shines, FAQs), plus the headings all module pages share. A module screen saves only its own module, so two people can work on two modules at once |
-| Drafts | Save draft keeps changes without touching the website; the page shows "Draft waiting" and the dashboard lists it. Publish changes puts the draft and anything new live in one step; Throw away the draft drops it |
-| Header menu / Footer menu | Menu bar words and drop-downs; text under the footer logo, link columns (drag order with the arrows), legal links |
-| Google & SEO | Ready / could be better / needs attention for every page, how it shows in Google, what to improve, and an Improve button that opens the page's Google panel |
-| Enquiries | Every form entry (Book a demo, Get a quote, Contact) with search, form and status filters, detail view, status, team notes, reply by email / WhatsApp / call, Excel (CSV) download |
-| Photos | Upload by drag and drop (PNG, JPG, WebP, GIF, AVIF, SVG up to 10 MB), copy address, delete. Stored in MongoDB GridFS and copied to `dist/uploads` on build |
-| Site settings | Cards for Company details, Forms, Google & SEO, Google codes & analytics, Link redirection, Header menu, Footer menu, Photos, Users, Activity log, Lists for apps |
-| Users | Admins (everything) and editors (content, photos, SEO, enquiries); block or delete |
-| Activity log | Who changed, drafted, published or reset what, and when |
+| Log in (Clock in) | A staff badge on a lanyard. The person on it follows the pointer, covers the eyes while the password is typed and the badge shows the typed name. Wrong details stamp "Not on the roster", right ones stamp "Clocked in 18:08". Forgot password and the reset page use the same badge. Under 768px only the headline and the badge show |
+| Dashboard | Two independent columns (left: Enquiries over time, Waiting to be published, Website; right: Latest enquiries, Latest changes) so neither leaves a gap. Unread enquiries, enquiries over 7/30/90/365 days, pages ready for Google, drafts waiting, latest changes, last publish |
+| Products | One card per product (Employee Management, Attendance, Payroll…): icon, Online/Offline, address, Edit and ⋮ (Preview, View, Duplicate, Move up/down, Take offline / Put online, Delete). Add product makes a new offline product with its own page. In the product editor the right column has the icon, the address (Copy, Open, Change: the old address redirects by itself) and where the product shows. Deleted products go to Deleted items and can be put back |
+| Pages | Rows with name, address, what you change there, Live or Draft waiting, Edit and ⋮ (Preview, View on the website, Google & sharing). Search finds any text on the website |
+| Page editor | Section tabs in page order, plain labels, link chooser for every button address (pick a page or type your own), drop zone for pictures, drag the grip to reorder list items. Buttons: Preview, Save draft (Ctrl S), Publish. Under the card: History, Back to the original, Throw away the draft |
+| Menus | Every menu of the site on the left (Header menu, footer columns, legal links) with its link count; Add a footer column. On the right a link tree: drag or use the arrow keys to reorder, right/left arrow to nest under the link above, each link has words + a link chooser (pages, products, your own address). Save publishes |
+| Header / Footer | Builders: the editor next to a live picture of the real header or footer, made on the server as you type. Point at a part to see what it is, click it to open its tab. Header tabs: Menu links, Drop-down panels, Button. Footer tabs: About, one tab per column (+ Column adds one), Get in touch (call, WhatsApp, email, address, each with a switch), Social links, Newsletter, Last line (copyright with {year}, legal links) |
+| Google & sharing (right of each page) | Google preview and checks, focus keyword, SEO title and description with length meters, social sharing card, search rules, keywords and canonical address |
+| Enquiries | Rows with ⋮ (Open, Reply by email, Mark won / in progress / spam, Delete), filters, search, CSV download |
+| Pages & titles | Every page as ready / could be better / needs attention, with an Improve button and Quick edit (title and description with 60 / 160 meters, saved straight away) |
+| Search engines | Let Google show the site (off = noindex everywhere), sitemap.xml switch, extra robots.txt lines with a live robots.txt preview |
+| Business details | Legal name, email, phone, address and social profiles used in Google's company card, with the JSON-LD it makes |
+| Structured data | Switches for Organization, WebSite, SoftwareApplication, FAQPage, BreadcrumbList, Service |
+| AI & answer engines | llms.txt switch and extra lines; 10 AI crawlers (GPTBot, ClaudeBot, PerplexityBot…), off writes a Disallow |
+| More settings | What the other SEO screens do not cover |
+| Verification, Tracking & ads | Google and Bing codes; Google Analytics, Meta Pixel and extra head code. A sticky bar says whether everything is saved |
+| Link redirection | Old address → new page, picked from the site's pages or typed. The old address is cleaned to a path (a pasted full address loses its domain, a missing / is added); empty rows are dropped; / and a page to itself are refused. Saved redirects become a 301 at once |
+| Site details | Company details, Forms, Photos, Lists for apps, My account |
+| Users | People cards: role, online now, last signed in, paused; ⋮ to set a new password (a one-time link or a typed password), pause or remove. Role cards say what admins and editors can do |
+| Activity log | Grouped by day with filters (published, drafts, added, deleted, sign-ins) and a person filter; repeated saves fold into one row |
+| Deleted items | Deleted enquiries, photos and users wait here. Put it back, or (admins) delete for good |
 
 What each editor screen shows (pages, tabs, labels, help) is written in `admin/schema.js`. To show a new field, add one line there: `T("key", "Label", "help")` for a text or `B("key", "Label", "help", shape)` for a list or object.
 
@@ -77,3 +87,7 @@ Run `npm start` on any Node host (VPS with pm2, Render, Railway) with `.env` set
 - Block: `c("page.section", [ ...default data ], { label: "Name in the panel", group: "Page name", help: "One line for the editor" })`.
 - Run `node build.mjs`; the registry in MongoDB updates itself.
 - Add the field to its page and tab in `admin/schema.js` so editors see it with a plain label.
+
+## Live picture endpoint
+
+`POST /admin/api/preview-page` (signed in) takes `{ page, texts, blocks }` with unsaved edits and returns `{ html }`: `server/preview.mjs` renders the page in a child process with the edits laid over the published content. The header and footer builders use it; nothing is saved.

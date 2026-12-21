@@ -243,7 +243,7 @@ const modBySlug = Object.fromEntries(modules.map((m) => [m.slug, m]));
 industries.forEach((d) => {
   d.acts = acts[d.key] || acts.it;
   const rec = siteInds.find((s) => s.id === recMap[d.key]);
-  d.rec = (rec ? rec.modules : []).map((s) => [modBySlug[s].name, `/software/${s}/`, modBySlug[s].icon, modBySlug[s].short]);
+  d.rec = (rec ? rec.modules : []).filter((s) => modBySlug[s]).map((s) => [modBySlug[s].name, `/software/${s}/`, modBySlug[s].icon, modBySlug[s].short]);
 });
 
 // seven people with different builds, outfits and habits; job, prop, hat, pose and lines change per industry
@@ -305,6 +305,24 @@ const clockH = Array.from({ length: 12 }, (_, i) => { const [x, y] = clockPt(i, 
 const clockB = Array.from({ length: 12 }, (_, i) => { const q = i % 3 === 0, [x1, y1] = clockPt(i, 12, q ? 38 : 42), [x2, y2] = clockPt(i, 12, 48.2); return `<line class="${q ? "q" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
 const clockT = Array.from({ length: 60 }, (_, i) => { if (i % 5 === 0) return ""; const [x1, y1] = clockPt(i, 60, 45.8), [x2, y2] = clockPt(i, 60, 48.2); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join("");
 const clockDots = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return i % 3 ? `<circle cx="${(60 + 46 * Math.sin(a)).toFixed(1)}" cy="${(60 - 46 * Math.cos(a)).toFixed(1)}" r="1.7"/>` : ""; }).join("");
+export const footShow = () => c("footer.show", { call: true, whatsapp: true, email: false, address: false, social: false, news: false, legal: true }, { label: "Footer switches", group: "Header & footer" });
+// "Get in touch": an optional title and line over the contact links, plus email and address (off until filled in)
+export const footTouch = () => c("footer.touch", { title: "", text: "", email: "", address: "" }, { label: "Footer: get in touch", group: "Header & footer" });
+export const footSocial = () => c("footer.social", [["LinkedIn", ""], ["Facebook", ""], ["Instagram", ""], ["X", ""], ["YouTube", ""]], { label: "Footer: social links", group: "Header & footer", cols: ["Network", "Address"] });
+export const footNews = () => c("footer.news", { title: "HR tips, once a month", text: "One short email a month. Leave any time.", placeholder: "Your work email", button: "Sign up", thanks: "Thank you. You are on the list." }, { label: "Footer: newsletter", group: "Header & footer" });
+export const footCopy = (year) => c("footer.copy", { text: "&copy; {year} SublimeHR. " + t("footer.rights", "All rights reserved.") }, { label: "Footer: last line", group: "Header & footer" }).text.replace("{year}", year);
+const escH = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const SOCIAL = { linkedin: "linkedin", facebook: "facebook", instagram: "instagram", x: "x", twitter: "x", youtube: "youtube" };
+// social links and the newsletter sign-up, under the contact links (nothing at all while they are off)
+export const footExtras = (ic) => {
+  const sh = footShow(), out = [], n = footNews(); // read even while off, so the panel always lists it
+  const soc = footSocial().filter(([, u]) => u);
+  if (sh.social !== false && soc.length) out.push(`<div class="fsoc">${soc.map(([n, u]) => `<a href="${escH(u)}" target="_blank" rel="noopener" aria-label="${escH(n)}">${ic(SOCIAL[String(n).toLowerCase()] || "link")}</a>`).join("")}</div>`);
+  if (sh.news === true) { out.push(`<form class="fnews" data-news novalidate><label for="fnews-email">${n.title}</label>${n.text ? `<p>${n.text}</p>` : ""}<div class="fnews__row"><input id="fnews-email" type="email" name="email" required autocomplete="email" placeholder="${escH(n.placeholder)}"><button class="btn btn--on" type="submit">${n.button}</button></div><small class="fnews__msg" role="status" data-thanks="${escH(n.thanks)}"></small></form><script src="/assets/js/news.js" defer></script>`); }
+  return out.join("");
+};
+export const footContact = (site, ic, cls) => { const sh = footShow(), to = footTouch(), mailL = t("footer.mailLabel", "Email"), addrL = t("footer.addrLabel", "Address"); return (to.title ? `<b class="ftouch__t">${to.title}</b>` : "") + (to.text ? `<p class="ftouch__p">${to.text}</p>` : "") + (sh.call === false ? "" : `<a href="${site.phoneHref}"><i>${ic("call")}</i><span><small>${t("footer.callLabel", "Call us")}</small><b>${site.phone}</b></span></a>`) + (sh.whatsapp === false ? "" : `<a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${ic("message")}</i><span><small>${t("footer.waLabel", "WhatsApp")}</small><b>${t("footer.waText", "Chat with us")}</b></span></a>`) + (sh.email === true && to.email ? `<a href="mailto:${escH(to.email)}"><i>${ic("mail")}</i><span><small>${mailL}</small><b>${escH(to.email)}</b></span></a>` : "") + (sh.address === true && to.address ? `<span class="faddr"><i>${ic("pin")}</i><span><small>${addrL}</small><b>${escH(to.address)}</b></span></span>` : ""); };
+export const footLegalNav = () => (footShow().legal === false ? "" : `<nav aria-label="Legal">${footLegal()}</nav>`);
 export const footLegal = () => c("footer.legal", [["Privacy", "/privacy/"], ["Terms", "/terms/"], ["Sitemap", "/sitemap.xml"]], { label: "Footer legal links", group: "Header & footer", cols: ["Text", "Address"] }).map(([n, h]) => `<a href="${h}">${n}</a>`).join("");
 export const footCols = () => c("footer.columns", [["Product", [["Features", "/features/"], ["Pricing", "/pricing/"], ["Integrations", "/integrations/"], ["Mobile app", "/software/mobile-workforce/"], ["Custom development", "/custom-development/"]]], ["Software", [["Attendance", "/software/attendance-management/"], ["Payroll", "/software/payroll/"], ["Leave", "/software/leave-management/"], ["Self service", "/software/employee-self-service/"], ["HR analytics", "/software/reports-analytics/"]]], ["Industries", [["Manufacturing", "/industries/#manufacturing"], ["Healthcare", "/industries/#healthcare"], ["IT &amp; Software", "/industries/#it-software"], ["Retail", "/industries/#retail"], ["Hospitality", "/industries/#hospitality"]]], ["Company", [["About", "/about/"], ["FAQ", "/faq/"], ["Contact", "/contact/"], ["Book a demo", "/book-demo/"]]]], { label: "Footer link columns", group: "Header & footer", cols: ["Column title", "Links"], help: "Each link is [text, address]." });
 const col = (t, links) => `<div><h2>${t}</h2><ul>${links.map(([n, h]) => `<li><a href="${h}">${n}</a></li>`).join("")}</ul></div>`;
@@ -417,11 +435,11 @@ export function homeFooter() {
       <div class="footer__about">
         <a class="brand" href="/" aria-label="SublimeHR home"><img src="${site.logo}" alt="SublimeHR logo" width="38" height="34"><span>Sublime<span class="hr">HR</span></span></a>
         <p>${t("footer.about", "Powering your worklife, attendance, leave, payroll and self-service in one friendly platform.")}</p>
-        <div class="footer__contact"><a href="${site.phoneHref}"><i>${icon("call", "ic")}</i><span><small>${t("footer.callLabel", "Call us")}</small><b>${site.phone}</b></span></a><a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${icon("message", "ic")}</i><span><small>${t("footer.waLabel", "WhatsApp")}</small><b>${t("footer.waText", "Chat with us")}</b></span></a></div>
+        <div class="footer__contact">${footContact(site, (n) => icon(n, "ic"))}</div>${footExtras((n) => icon(n, "ic"))}
       </div>
       ${footCols().map(([h, l]) => col(h, l)).join("\n      ")}
     </div>
-    <div class="footer__bar"><span>&copy; ${new Date().getFullYear()} SublimeHR. ${t("footer.rights", "All rights reserved.")}</span><nav aria-label="Legal">${footLegal()}</nav></div>
+    <div class="footer__bar"><span>${footCopy(new Date().getFullYear())}</span>${footLegalNav()}</div>
   </div>
   <div class="footer__word" aria-hidden="true">SublimeHR</div>
 </footer>`;

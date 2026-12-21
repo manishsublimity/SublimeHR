@@ -21,7 +21,7 @@ const modCard = (m, i) => `<a class="mod tint-${i % 5} rv" style="--d:${(i % 5) 
 
 /* Curved, non-crossing wave ribbon */
 /* ---------------- Home playground ---------------- */
-const PG = [
+const PG0 = [
   ["attendance-management", "clock", "Attendance", () => clockW({ slider: true }), "Slide your arrival time, then punch in. Grace periods, late flags and GPS checks happen on their own."],
   ["leave-management", "calendar", "Leave", leaveW, "Pick two dates. Weekends and holidays are skipped, your balance updates, and the approval routes itself."],
   ["payroll", "wallet", "Payroll", payrollW, "Move the sliders and watch attendance, overtime and penalties flow straight into the payslip."],
@@ -30,6 +30,7 @@ const PG = [
   ["reports-analytics", "chart", "Who's in", hereW, "Scrub through the morning and watch your live attendance board fill up."]
 ];
 function playground() {
+  const PG = PG0.filter(([s]) => bySlug[s]); // a product taken offline drops out of the playground
   return `<div data-w="tabs">
   <div class="pg-tabs rv" role="tablist" aria-label="Product demos">
     ${PG.map(([slug, ic, n], i) => `<button class="pg-tab" role="tab" id="pt-${slug}" aria-controls="pp-${slug}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span class="ico ${TONES[i % 5]}">${icon(ic)}</span>${n}</button>`).join("")}
@@ -50,7 +51,7 @@ function indBody(ind) {
     <div class="scene">
       <span class="hero-ico" aria-hidden="true">${icon(ind.icon)}</span>
       <p class="h6">Recommended modules</p>
-      ${ind.modules.map((s) => `<a class="mod-link" href="/software/${s}/"><span class="ico sm">${icon(bySlug[s].icon)}</span><span><strong>${bySlug[s].name}</strong><small>${bySlug[s].short}</small></span>${icon("arrow")}</a>`).join("")}
+      ${ind.modules.filter((s) => bySlug[s]).map((s) => `<a class="mod-link" href="/software/${s}/"><span class="ico sm">${icon(bySlug[s].icon)}</span><span><strong>${bySlug[s].name}</strong><small>${bySlug[s].short}</small></span>${icon("arrow")}</a>`).join("")}
     </div>`;
 }
 /* Home: auto-playing carousel (swipe, arrows, pills, progress) */

@@ -1,6 +1,6 @@
 import { site, modules } from "./data.mjs";
 import { t, seo, headExtra } from "./cms.mjs";
-import { footCols, footLegal } from "./home2.mjs";
+import { footCols, footLegal, footContact, footLegalNav, footExtras, footCopy } from "./home2.mjs";
 import { icon } from "./icons.mjs";
 import { navMenu, themeFab } from "./navparts.mjs";
 
@@ -106,11 +106,11 @@ function footer() {
       <div class="foot2__about">
         <a class="brand2" href="/" aria-label="SublimeHR home"><img src="${site.logo}" alt="SublimeHR logo" width="38" height="34" loading="lazy"><span>Sublime<b>HR</b></span></a>
         <p>${t("footer.about2", "Powering your worklife: attendance, leave, payroll and self-service in one friendly platform.")}</p>
-        <div class="foot2__contact"><a href="${site.phoneHref}"><i>${icon("call")}</i><span><small>${t("footer.callLabel", "Call us")}</small><b>${site.phone}</b></span></a><a href="${site.whatsapp}" target="_blank" rel="noopener"><i>${icon("message")}</i><span><small>${t("footer.waLabel", "WhatsApp")}</small><b>${t("footer.waText", "Chat with us")}</b></span></a></div>
+        <div class="foot2__contact">${footContact(site, (n) => icon(n))}</div>${footExtras((n) => icon(n))}
       </div>
       ${footCols().map(([h, l]) => col(h, l)).join("\n      ")}
     </div>
-    <div class="foot2__bar"><span>&copy; <span data-year>2026</span> SublimeHR. ${t("footer.rights", "All rights reserved.")}</span><nav aria-label="Legal">${footLegal()}</nav></div>
+    <div class="foot2__bar"><span>${footCopy("<span data-year>2026</span>")}</span>${footLegalNav()}</div>
   </div>
   <div class="foot2__word" aria-hidden="true">SublimeHR</div>
 </footer>

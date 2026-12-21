@@ -148,3 +148,13 @@ body.v2 main .pill:hover { box-shadow: inset 0 0 0 2px var(--world); }
 /* the band under the hero is tinted by the page colour, like the page background on the home page */
 body.v2 .cream { background: color-mix(in srgb, var(--world) 6%, #fff); }
 body.v2 .cta { border-radius: 52px 52px 52px 12px; }
+
+/* footer parts switched on from the admin panel (inner pages) */
+body.v2 .ftouch__t { font: 600 16px/1.3 var(--font-d); color: var(--on); } body.v2 .ftouch__p { font-size: 14px; opacity: .85; margin: -4px 0 2px; }
+body.v2 .foot2__contact .faddr { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); color: var(--on); }
+body.v2 .foot2__contact .faddr > span { display: grid; gap: 1px; }
+body.v2 .fsoc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+body.v2 .fsoc a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: #fff; color: var(--world); transition: transform .3s var(--ease-pop); } body.v2 .fsoc a:hover { transform: translateY(-2px); } body.v2 .fsoc svg { width: 18px; height: 18px; }
+body.v2 .fnews { display: grid; gap: 6px; margin-top: 16px; color: var(--on); } body.v2 .fnews label { font: 600 16px/1.3 var(--font-d); } body.v2 .fnews p { margin: 0; font-size: 14px; opacity: .85; }
+body.v2 .fnews__row { display: flex; gap: 8px; flex-wrap: wrap; } body.v2 .fnews__row input { flex: 1 1 180px; min-width: 0; height: 44px; padding: 0 14px; border-radius: 999px; border: 0; font: inherit; background: #fff; color: var(--ink); } body.v2 .fnews__row .btn { height: 44px; background: var(--ink); color: #fff; }
+body.v2 .fnews__msg { font-size: 13px; font-weight: 600; min-height: 1em; }
