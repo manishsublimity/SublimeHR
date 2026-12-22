@@ -16,7 +16,7 @@
     var ok = i.checkValidity() && (i.type !== "tel" || /^[()\-\s\d]{6,}$/.test(i.value.trim()));
     f.classList.toggle("invalid", !ok); i.setAttribute("aria-invalid", String(!ok)); return ok;
   }
-  $$(".cf-field", form).forEach(function (f) { var i = ctl(f); if (!i) return; i.addEventListener("blur", function () { if (i.value && f.hasAttribute("data-validate")) validate(f); }); i.addEventListener("input", function () { if (f.classList.contains("invalid")) validate(f); }); });
+  $$(".cf-field", form).forEach(function (f) { var i = ctl(f); if (!i) return; i.addEventListener("blur", function () { if (i.value && (i.type !== "checkbox" || i.checked) && f.hasAttribute("data-validate")) validate(f); }); i.addEventListener("input", function () { if (f.classList.contains("invalid")) validate(f); }); });
   function waLink(p) {
     var names = { book_demo: "Book a demo", request_quote: "Get pricing", contact_sales: "Contact message" };
     var lines = ["Hi SublimeHR, new enquiry from the website:", "Request: " + (names[p.intent] || "-"), "Name: " + (p.name || "-"), "Company: " + (p.company || "-"), "Email: " + (p.email || "-"), "Phone: " + (p.phone || "-"), p.size ? "Employees: " + p.size : "", p.industry ? "Industry: " + p.industry : "", p.demo_date ? "Preferred demo: " + p.demo_date : "", p.modules ? "Modules: " + p.modules : "", p.plan ? "Plan: " + p.plan : "", p.customization ? "Customization: " + p.customization : "", p.message ? "Message: " + p.message : ""].filter(Boolean);
@@ -45,7 +45,8 @@
     // Meta: one event ID for the browser Pixel and the server (Conversions API) so Meta counts the lead once
     var ck = function (n) { var m = document.cookie.match("(?:^|; )" + n + "=([^;]*)"); return m ? decodeURIComponent(m[1]) : ""; };
     payload.event_id = "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
-    payload.fbp = ck("_fbp"); payload.fbc = ck("_fbc") || (params.get("fbclid") ? "fb.1." + Date.now() + "." + params.get("fbclid") : ""); payload.user_agent = navigator.userAgent;
+    payload.ads_consent = window.shrConsent ? window.shrConsent() : "no";
+    if (payload.ads_consent === "yes") { payload.fbp = ck("_fbp"); payload.fbc = ck("_fbc") || (params.get("fbclid") ? "fb.1." + Date.now() + "." + params.get("fbclid") : ""); payload.user_agent = navigator.userAgent; }
     var btn = $('button[type="submit"]', form), lbl = $("[data-submit-label]", form), orig = lbl.textContent, errBox = $("#form-error"), card = form.closest(".cf-card");
     btn.disabled = true; btn.setAttribute("aria-busy", "true"); lbl.textContent = "Sending…";
     var endpoint = (form.getAttribute("data-endpoint") || "").trim();

@@ -47,7 +47,7 @@ const EXTRA = c("modules.extra", {
 const lineFor = (m, i) => [m.benefits[0], m.benefits[1], m.benefits[2], m.features[3] || m.features[0]][i % 4];
 
 function head(m, path, description, title) {
-  const S = seo(path, title || `${m.name} Software — ${m.tagline} | SublimeHR`, description);
+  const S = seo(path, title || `${m.name} Software | SublimeHR`, description);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -246,10 +246,12 @@ function meet(m) {
 </section>`;
 }
 
+// Google shows about 160 characters: the summary, with the demo line when it still fits
+const metaLine = (m) => { const s = String(m.summary || ""), full = `${s} Try the live demo.`; return full.length <= 160 ? full : s.length <= 160 ? s : s.slice(0, 157).replace(/[\s,;:.]+\S*$/, "") + "…"; };
 const navActive = (p) => (/^\/(software|features)\//.test(p) ? "features" : /^\/industries\//.test(p) ? "industries" : /^\/(pricing|get-pricing)\//.test(p) ? "pricing" : /^\/integrations\//.test(p) ? "integrations" : /^\/(about|contact|faq|custom-development)\//.test(p) ? "company" : "");
 export function modulePage(m, faqItems, ldExtra = "", o = {}) {
   const path = o.path || `/software/${m.slug}/`;
-  const description = o.description || `${m.summary} Try a live demo of SublimeHR ${m.name.toLowerCase()}.`.slice(0, 300);
+  const description = o.description || metaLine(m);
   return `${head(m, path, description, o.title)}
 <body class="lo mpage${o.noHero ? " nohero" : ""}" data-w="it" data-ft="3">
 <script>try{var w=localStorage.getItem("shr-world");if(w)document.body.setAttribute("data-w",w)}catch(e){}</script>
@@ -349,7 +351,7 @@ export function industriesModulePage(faqItems, ldExtra = "") {
     _hero: { who: ["9", "9 industries", "One platform, configured for each"], cast: [["Karan", "Plant manager"], ["Nadia", "Ward nurse"], ["Ravi", "Field engineer"]], chips: [["factory", "3-shift plants"], ["health", "24/7 wards"], ["truck", "Field crews"]] }
   }, { label: "Hero", group: "Industries page", help: "Headline (tagline), intro (summary), the four checklist rows (features), the three benefit lines and the characters and chips in the hero." });
   return modulePage(m, faqItems, ldExtra, {
-    path: "/industries/", title: "HR Software by Industry — Manufacturing, Healthcare, Retail & More | SublimeHR",
+    path: "/industries/", title: "HR Software by Industry | SublimeHR",
     description: "SublimeHR for manufacturing, healthcare, IT, education, hospitality, retail, logistics, professional services and construction.",
     menu: [["try", "building", "Browse the industries"]],
     main: (mm) => `${hero(mm)}\n${indStack()}\n${indGlance()}\n${indCta()}`
@@ -456,8 +458,8 @@ export function integrationsModulePage(ldExtra = "") {
     _hero: { who: ["HR", "Your HR hub", "At the centre of your stack"], cast: [["Ravi", "IT admin"], ["Priya", "HR partner"], ["Karan", "Finance"]], chips: [["message", "Slack alerts"], ["fingerprint", "Biometric devices"], ["code", "Open REST API"]] }
   }, { label: "Hero", group: "Integrations page", help: "Headline (tagline), intro (summary), the four checklist rows (features), the three benefit lines and the characters and chips in the hero." });
   return modulePage(m, [], ldExtra, {
-    path: "/integrations/", title: "Integrations — Slack, Teams, Google, Microsoft 365, Tally, SAP & More | SublimeHR",
-    description: "SublimeHR integrates with Google Workspace, Microsoft 365, Slack, Teams, Zoom, biometric devices, QuickBooks, Tally, SAP, Oracle, Okta/SAML SSO and any system via REST API.",
+    path: "/integrations/", title: "HR Integrations: Slack, Teams, Tally & SAP | SublimeHR",
+    description: "SublimeHR connects to Google Workspace, Microsoft 365, Slack, Teams, Zoom, biometric devices, QuickBooks, Tally, SAP, Oracle and any system via REST API.",
     menu: [["try", "layers", "Browse the integrations"]],
     main: (mm) => `${hero(mm)}\n${intgHub()}\n${closeBand(c("page.integrations.close", { title: "Need another tool?", lead: "We build custom integrations to any REST-based system, legacy ERPs, LMS and internal tools included.", say: "We can connect it!", card: "Missing something?", links: [["Request an integration", "/contact/?topic=Integration"]], small: "We reply within one business day." }, { label: "Closing band", group: "Integrations page", help: "links: [text, address, true for the second style]." }))}`
   });
@@ -480,7 +482,7 @@ function contactSection() {
   <div class="cf__wrap">
     ${cfSide("L", t("contact.say", "How can we help?"))}
     <div class="cf-card">
-      <form id="contact-form" novalidate data-endpoint="${site.formEndpoint}" aria-describedby="form-note">
+      <form id="contact-form" novalidate data-endpoint="${site.formEndpoint}">
         <input type="hidden" name="intent" value="contact_sales">
         <h2>${t("contact.form.title", "Send us a message")}</h2><p class="cf__sub">${t("contact.form.sub", "We'll get back to you by email or phone.")}</p>
         <div class="cf__fields">
@@ -490,11 +492,11 @@ function contactSection() {
           <div class="cf-field"><label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization" placeholder="Company name"></div>
           <div class="cf-field cf-field--full"><span class="cf-lbl">Topic</span><div class="cf-topics">${TOPICS.map((tp, i) => `<label><input type="radio" name="topic" value="${tp}"${i === 0 ? " checked" : ""}><span>${tp}</span></label>`).join("")}</div></div>
           <div class="cf-field cf-field--full" data-validate><label for="f-msg">Your message <b>*</b></label><textarea id="f-msg" name="message" required placeholder="How can we help?"></textarea><span class="cf-err">Please write a short message.</span></div>
+          <div class="cf-field cf-field--full cf-agree" data-validate><label for="f-agree"><input id="f-agree" type="checkbox" name="consent" value="yes" required><span>${t("forms.agree", "SublimeHR may use these details to contact me about this request. More in the")} <a href="/privacy/">Privacy Policy</a>.</span></label><span class="cf-err">Please tick the box so we may reply to you.</span></div>
           <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
         </div>
         <div class="form-error" id="form-error" role="alert" tabindex="-1" hidden></div>
         <button class="cf__send" type="submit"><span data-submit-label>${t("contact.form.send", "Send message")}</span>${icon("send", "ic")}</button>
-        <p class="cf__hint" id="form-note">By submitting, you agree to our <a href="/privacy/">Privacy Policy</a>.</p>
       </form>
       <div class="cf-ok" id="form-success" role="status" aria-live="polite">
         <span class="cf-ok__i">${icon("check", "ic")}</span>
@@ -597,8 +599,8 @@ export function aboutModulePage(ldExtra = "") {
     _stage: ABOUT_STAGE, _pos: [[70, 334, .95], [300, 350, 1], [560, 334, 1]], _hero: { who: ["SH", "SublimeHR team", "One platform for your workforce"], cast: [["Priya", "HR partner"], ["Omar", "Product"], ["Sara", "Support"]], chips: [["target", "Our mission"], ["eye", "Our vision"], ["building", "Businesses of all sizes"]] }
   }, { label: "Hero", group: "About page", help: "Headline (tagline), intro (summary), the four checklist rows (features), the three benefit lines and the characters and chips in the hero." });
   return modulePage(m, [], ldExtra, {
-    path: "/about/", title: "About SublimeHR — Our Mission & Vision | SublimeHR",
-    description: "SublimeHR is a modern workforce management platform that streamlines attendance, leave, shift scheduling, employee records and payroll. Learn about our mission and vision.",
+    path: "/about/", title: "About SublimeHR: Our Mission & Vision",
+    description: "SublimeHR brings attendance, leave, shift scheduling, employee records and payroll into one platform. Read about our mission and vision.",
     menu: [["try", "users", "Read our story"]],
     main: (mm) => `${hero(mm)}\n${aboutStory()}\n${aboutOffer()}\n${aboutWhy()}\n${closeBand(c("page.about.close", { title: "Let's talk about your workforce.", lead: "Interested in learning more or scheduling a demo? We reply within one business day.", say: "Let's talk!", card: "Ready when you are", links: [["Book a demo", "/book-demo/"], ["Contact us", "/contact/", true]], small: "We reply within one business day." }, { label: "Closing band", group: "About page", help: "links: [text, address, true for the second style]." }))}`
   });
@@ -653,8 +655,8 @@ export function customDevModulePage(faqItems, ldExtra = "") {
     _hero: { who: ["C", "Custom build", "Fixed price"], cast: [["Ravi", "Engineer"], ["Priya", "HR partner"], ["Karan", "Finance"]], chips: [] }
   }, { label: "Hero", group: "Custom development page", help: "Headline (tagline), intro (summary), the four checklist rows (features), the three benefit lines and the characters and chips in the hero." });
   return modulePage(m, faqItems, ldExtra, {
-    path: "/custom-development/", title: "Custom HRMS Development — Workflows, Payroll Rules & Integrations | SublimeHR",
-    description: "Custom HR software development by SublimeHR: approval workflows, payroll rules, attendance policies, dashboards, integrations and AI automation with fixed pricing.",
+    path: "/custom-development/", title: "Custom HRMS Development & Integrations | SublimeHR",
+    description: "Custom HR software by SublimeHR: approval workflows, payroll rules, attendance policies, dashboards, integrations and AI automation, at a fixed price.",
     menu: [["try", "code", "See where we customize"], ["ask", "message", "Ask a question"]],
     main: (mm) => `${hero(mm)}\n${cdAreas()}\n${cdProcess()}\n${ask(mm)}\n${closeBand(c("page.custom-development.close", { title: "Tell us about the workflow you need.", lead: "Get a solution design with a timeline and fixed pricing.", say: "Let's design it!", card: "Start the conversation", links: [["Schedule a consultation", "/book-demo/"], ["Describe your workflow", "/contact/?topic=Custom%20development", true]], small: "We reply within one business day." }, { label: "Closing band", group: "Custom development page", help: "links: [text, address, true for the second style]." }))}`
   });
@@ -701,7 +703,7 @@ function demoBookSection() {
   <div class="cf__wrap">
     ${cfSide("L", t("demo.say", "Let's book your demo!"))}
     <div class="cf-card">
-      <form id="contact-form" novalidate data-endpoint="${site.formEndpoint}" aria-describedby="form-note">
+      <form id="contact-form" novalidate data-endpoint="${site.formEndpoint}">
         <input type="hidden" name="intent" value="book_demo">
         <h2>${t("demo.form.title", "Book your demo")}</h2><p class="cf__sub">${t("demo.form.sub", "Pick a day. We'll confirm the exact time by email or WhatsApp.")}</p>
         <div class="cf__fields">
@@ -715,11 +717,11 @@ function demoBookSection() {
           <div class="cf-field"><span class="cf-lbl">Preferred time</span><div class="cf-topics" role="radiogroup" aria-label="Preferred time">${["Morning", "Afternoon", "Evening"].map((v, i) => `<label><input type="radio" name="slot" value="${v}"${i === 0 ? " checked" : ""}><span>${v}</span></label>`).join("")}</div></div>
           <div class="cf-field cf-field--full"><span class="cf-lbl">What would you like to see? (optional)</span><div class="cf-topics">${modules.map((mm) => `<label><input type="checkbox" name="modules" value="${mm.slug}"><span>${esc(mm.name)}</span></label>`).join("")}</div></div>
           <div class="cf-field cf-field--full"><label for="f-msg">Anything we should prepare? (optional)</label><textarea id="f-msg" name="message" placeholder="Locations, current HR software, special workflows…"></textarea></div>
+          <div class="cf-field cf-field--full cf-agree" data-validate><label for="f-agree"><input id="f-agree" type="checkbox" name="consent" value="yes" required><span>${t("forms.agree", "SublimeHR may use these details to contact me about this request. More in the")} <a href="/privacy/">Privacy Policy</a>.</span></label><span class="cf-err">Please tick the box so we may reply to you.</span></div>
           <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
         </div>
         <div class="form-error" id="form-error" role="alert" tabindex="-1" hidden></div>
         <button class="cf__send" type="submit"><span data-submit-label>${t("demo.form.send", "Book my demo")}</span>${icon("send", "ic")}</button>
-        <p class="cf__hint" id="form-note">By submitting, you agree to our <a href="/privacy/">Privacy Policy</a>.</p>
       </form>
       <div class="cf-ok" id="form-success" role="status" aria-live="polite">
         <span class="cf-ok__i">${icon("check", "ic")}</span>
@@ -763,7 +765,7 @@ function quoteSection() {
   <div class="cf__wrap">
     ${cfSide("L", t("quote.say", "Let's get you a quote!"))}
     <div class="cf-card">
-      <form id="contact-form" novalidate data-endpoint="${site.formEndpoint}" aria-describedby="form-note">
+      <form id="contact-form" novalidate data-endpoint="${site.formEndpoint}">
         <input type="hidden" name="intent" value="request_quote">
         <h2>${t("quote.form.title", "Request your quote")}</h2><p class="cf__sub">${t("quote.form.sub", "Takes about a minute. No commitment, no spam.")}</p>
         <div class="cf__fields">
@@ -777,11 +779,11 @@ function quoteSection() {
           <div class="cf-field cf-field--full"><span class="cf-lbl">Modules you need</span><div class="cf-topics">${modules.map((mm) => `<label><input type="checkbox" name="modules" value="${mm.slug}"><span>${esc(mm.name)}</span></label>`).join("")}</div></div>
           <div class="cf-field cf-field--full"><label for="f-custom">Customization needed?</label><select id="f-custom" name="customization"><option value="">Select</option>${["No", "Minor changes", "Significant customization", "Not sure yet"].map((v) => `<option>${v}</option>`).join("")}</select></div>
           <div class="cf-field cf-field--full"><label for="f-msg">Anything else for the quote? (optional)</label><textarea id="f-msg" name="message" placeholder="Branches, billing currency, integrations…"></textarea></div>
+          <div class="cf-field cf-field--full cf-agree" data-validate><label for="f-agree"><input id="f-agree" type="checkbox" name="consent" value="yes" required><span>${t("forms.agree", "SublimeHR may use these details to contact me about this request. More in the")} <a href="/privacy/">Privacy Policy</a>.</span></label><span class="cf-err">Please tick the box so we may reply to you.</span></div>
           <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
         </div>
         <div class="form-error" id="form-error" role="alert" tabindex="-1" hidden></div>
         <button class="cf__send" type="submit"><span data-submit-label>${t("quote.form.send", "Get my quote")}</span>${icon("send", "ic")}</button>
-        <p class="cf__hint" id="form-note">By submitting, you agree to our <a href="/privacy/">Privacy Policy</a>.</p>
       </form>
       <div class="cf-ok" id="form-success" role="status" aria-live="polite">
         <span class="cf-ok__i">${icon("check", "ic")}</span>
@@ -849,8 +851,8 @@ export function featuresModulePage(ldExtra = "") {
     _hero: { who: ["10", "10 modules", "One employee record"], cast: [["Priya", "HR partner"], ["Karan", "Finance"], ["Aisha", "Developer"]], chips: [["users", "One record"], ["clock", "Live attendance"], ["wallet", "Payroll"]] }
   }, { label: "Hero", group: "Features page", help: "Headline (tagline), intro (summary), the four checklist rows (features), the three benefit lines and the characters and chips in the hero." });
   return modulePage(m, [], ldExtra, {
-    path: "/features/", title: "HR Software Features — Attendance, Leave, Payroll & More | SublimeHR",
-    description: "All SublimeHR modules with live demos: employee management, attendance, leave, payroll, reports, self-service, mobile, security, shift scheduling and visitor management.",
+    path: "/features/", title: "HR Software Features: Attendance, Leave, Payroll | SublimeHR",
+    description: "Every SublimeHR module with a live demo: employees, attendance, leave, payroll, reports, self-service, mobile, security, shifts and visitors.",
     menu: [["try", "layers", "Browse the modules"]],
     main: (mm) => `${hero(mm)}
 ${modGrid(t("features.grid.title", "Ten modules, one record."), t("features.grid.lead", "Pick a module to see what it does."))}

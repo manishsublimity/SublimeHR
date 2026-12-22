@@ -20,8 +20,10 @@ export function hashPassword(pw) {
   const salt = randomBytes(16).toString("hex");
   return { salt, hash: scryptSync(pw, salt, 64).toString("hex") };
 }
+const NOBODY = hashPassword(randomBytes(16).toString("hex"));
 export function checkPassword(pw, user) {
-  if (!user?.hash) return false;
+  // an unknown name takes as long as a wrong password, so the time does not tell which names exist
+  if (!user?.hash) { scryptSync(String(pw), NOBODY.salt, 64); return false; }
   const a = Buffer.from(user.hash, "hex"), b = scryptSync(String(pw), user.salt, 64);
   return a.length === b.length && timingSafeEqual(a, b);
 }
@@ -39,7 +41,7 @@ function readToken(tok) {
   if (sig.length !== good.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
   try { const d = JSON.parse(Buffer.from(body, "base64url").toString()); return d.exp > Date.now() ? d : null; } catch { return null; }
 }
-const cookies = (req) => Object.fromEntries((req.headers.cookie || "").split(/;\s*/).filter(Boolean).map((c) => { const i = c.indexOf("="); return [c.slice(0, i), decodeURIComponent(c.slice(i + 1))]; }));
+const cookies = (req) => Object.fromEntries((req.headers.cookie || "").split(/;\s*/).filter(Boolean).map((c) => { const i = c.indexOf("="); let v = c.slice(i + 1); try { v = decodeURIComponent(v); } catch { /* not ours */ } return [c.slice(0, i), v]; }));
 
 export function setSession(req, res, user) {
   const secure = req.secure || req.headers["x-forwarded-proto"] === "https";

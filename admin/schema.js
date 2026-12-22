@@ -46,6 +46,8 @@ const closeShape = {
 };
 const hero = (slug) => ({ id: "banner", name: "Banner", about: "The title, the paragraph and the little office at the top of the page.", fields: [B(`page.${slug}.hero`, "Banner", "", heroShape())] });
 const close = (slug) => ({ id: "closing", name: "Closing band", about: "The last band of the page: title, paragraph, Aisha's bubble and the card with two links.", fields: [B(`page.${slug}.close`, "Closing band", "", closeShape)] });
+const agreeText = T("forms.agree", "Consent line beside the tick box", "Shared by all three forms. The link to the Privacy Policy follows it by itself.");
+const cookieTexts = [T("legal.cookieTitle", "Title"), T("legal.cookieText", "Text", "The link to the Privacy Policy follows it by itself."), T("legal.cookieLink", "Link words"), T("legal.cookieYes", "Accept button"), T("legal.cookieNo", "Reject button"), T("legal.cookieSettings", "Link in the footer")];
 const legalTexts = [T("legal.updated", "Last updated line"), T("legal.contactTitle", "Contact box title"), T("legal.contactText", "Contact box text", "The phone number follows it by itself."), T("legal.contactOr", "Text after the phone number", "", { html: true })];
 const legalShape = {
   fields: [
@@ -214,7 +216,7 @@ export const PAGES = [
     tabs: [
       { id: "banner", name: "Banner", about: "The title and the three chips at the top.", fields: [T("contact.h1", "Title", "The coloured word sits in <span class=\"cfh__sq\">…</span>.", { html: true }), T("contact.lead", "Line under the title"),
         T("contact.chip1", "Chip 1"), T("contact.chip2", "Chip 2"), T("contact.chip3", "Chip 3"), T("contact.say", "What the character says")] },
-      { id: "form", name: "Form", about: "The message form and its topics.", fields: [T("contact.form.title", "Form title"), T("contact.form.sub", "Line under it"), T("contact.form.send", "Send button"),
+      { id: "form", name: "Form", about: "The message form and its topics.", fields: [T("contact.form.title", "Form title"), T("contact.form.sub", "Line under it"), T("contact.form.send", "Send button"), agreeText,
         B("forms.contactTopics", "Topics to pick", "One per line.", "lines"), T("contact.more.ask", "Heading over the other ways")] }]
   },
   {
@@ -222,7 +224,7 @@ export const PAGES = [
     tabs: [
       { id: "banner", name: "Banner", about: "The title and the three chips at the top.", fields: [T("demo.h1", "Title", "The coloured word sits in <span class=\"cfh__sq\">…</span>.", { html: true }), T("demo.lead", "Line under the title"),
         T("demo.chip1", "Chip 1"), T("demo.chip2", "Chip 2"), T("demo.chip3", "Chip 3"), T("demo.say", "What the character says")] },
-      { id: "form", name: "Form", about: "The booking form.", fields: [T("demo.form.title", "Form title"), T("demo.form.sub", "Line under it"), T("demo.form.send", "Send button")] },
+      { id: "form", name: "Form", about: "The booking form.", fields: [T("demo.form.title", "Form title"), T("demo.form.sub", "Line under it"), T("demo.form.send", "Send button"), agreeText] },
       { id: "agenda", name: "Your 30 minutes", about: "The plan of the demo, beside the form.", fields: [T("demo.agenda.title", "Title"), B("forms.demoAgenda", "Plan", "", { rows: ["Minutes", "Topic"] })] },
       { id: "incl", name: "Included", about: "The three lines under the plan.", fields: [T("demo.incl.title", "Title"), T("demo.incl.1", "Line 1"), T("demo.incl.2", "Line 2"), T("demo.incl.3", "Line 3")] }]
   },
@@ -231,7 +233,7 @@ export const PAGES = [
     tabs: [
       { id: "banner", name: "Banner", about: "The title and the three chips at the top.", fields: [T("quote.h1", "Title", "The coloured word sits in <span class=\"cfh__sq\">…</span>.", { html: true }), T("quote.lead", "Line under the title"),
         T("quote.chip1", "Chip 1"), T("quote.chip2", "Chip 2"), T("quote.chip3", "Chip 3"), T("quote.say", "What the character says")] },
-      { id: "form", name: "Form", about: "The quote form.", fields: [T("quote.form.title", "Form title"), T("quote.form.sub", "Line under it"), T("quote.form.send", "Send button")] },
+      { id: "form", name: "Form", about: "The quote form.", fields: [T("quote.form.title", "Form title"), T("quote.form.sub", "Line under it"), T("quote.form.send", "Send button"), agreeText] },
       { id: "side", name: "Beside the form", about: "Plans at a glance and what every quote includes. Plan prices come from the Pricing page.", fields: [
         T("quote.glance.title", "Plans: title"), T("quote.glance.compare", "Plans: link"),
         T("quote.incl.title", "Included: title"), T("quote.incl.1", "Line 1"), T("quote.incl.2", "Line 2"), T("quote.incl.3", "Line 3")] }]
@@ -259,7 +261,7 @@ export const PAGES = [
       { id: "subi", name: "Subi & sound", about: "", fields: [T("module.subi.label", "Subi's button"), T("module.subi.menuTitle", "Heading of Subi's menu"), T("module.sound.nudge", "Sound nudge")] }]
   },
   { id: "privacy", name: "Privacy policy", path: "/privacy/", seo: "/privacy/", what: "The privacy policy, section by section",
-    tabs: [{ id: "content", name: "Content", about: "The title and each section with its paragraphs.", fields: [B("page.privacy.content", "Privacy policy", "", legalShape)] }, { id: "contact", name: "Contact box", about: "Shared with the Terms page.", fields: legalTexts }] },
+    tabs: [{ id: "content", name: "Content", about: "The title and each section with its paragraphs.", fields: [B("page.privacy.content", "Privacy policy", "", legalShape)] }, { id: "cookies", name: "Cookie notice", about: "The small box that asks before Google Analytics or the Meta Pixel load. It shows only while one of them is on.", fields: cookieTexts }, { id: "contact", name: "Contact box", about: "Shared with the Terms page.", fields: legalTexts }] },
   { id: "terms", name: "Terms & conditions", path: "/terms/", seo: "/terms/", what: "The terms, section by section",
     tabs: [{ id: "content", name: "Content", about: "The title and each section with its paragraphs.", fields: [B("page.terms.content", "Terms", "", legalShape)] }, { id: "contact", name: "Contact box", about: "Shared with the Privacy page.", fields: legalTexts }] },
   { id: "404", name: "Page not found", path: "/404.html", seo: "/404.html", what: "What people see on a broken or old address",

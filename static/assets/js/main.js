@@ -540,7 +540,8 @@
       // Meta: one event ID for the browser Pixel and the server (Conversions API) so Meta counts the lead once
       var ck = function (n) { var m = document.cookie.match("(?:^|; )" + n + "=([^;]*)"); return m ? decodeURIComponent(m[1]) : ""; };
       payload.event_id = "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
-      payload.fbp = ck("_fbp"); payload.fbc = ck("_fbc") || (params.get("fbclid") ? "fb.1." + Date.now() + "." + params.get("fbclid") : ""); payload.user_agent = navigator.userAgent;
+      payload.ads_consent = window.shrConsent ? window.shrConsent() : "no";
+    if (payload.ads_consent === "yes") { payload.fbp = ck("_fbp"); payload.fbc = ck("_fbc") || (params.get("fbclid") ? "fb.1." + Date.now() + "." + params.get("fbclid") : ""); payload.user_agent = navigator.userAgent; }
 
       var btn = $('button[type="submit"]', form), lbl = $("[data-submit-label]", form), orig = lbl.textContent;
       btn.disabled = true; btn.setAttribute("aria-busy", "true"); lbl.textContent = "Sending…";

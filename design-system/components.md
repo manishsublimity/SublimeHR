@@ -59,6 +59,13 @@ Same tokens as the site: Unbounded headings, Figtree body, ink rail, `--world` b
 | Pages list | `.pl-row` | replaces the old `.adm-ptable`: name + address, what you change, status pill, Edit and ⋮ (Preview, View, Google & sharing) |
 | Picture field | `.adm-imgpick`, `.adm-thumb` | 64 × 44 thumbnail (8px radius) next to the address and Choose photo |
 
+## Consent
+
+| Component | Class | Anatomy |
+|---|---|---|
+| Cookie notice | `.cookienote`, `__title`, `__text`, `__row`, `__btn`, `__btn--yes` | fixed card, title, one text with the Privacy link, Reject and Accept side by side. Made by `static/assets/js/consent.js`; on every page while a tracking tool is on. `.ck` is the home page clock: never use it here |
+| Form consent row | `.cf-field.cf-agree` | tick box and one line, last row of the three forms, error under it |
+
 ## Known component debts
 - Button variants (17) do not map to the 3-size scale yet.
 - Hero scene stage, demos (`dmx__*`) and form pages each carry their own card radius and padding.

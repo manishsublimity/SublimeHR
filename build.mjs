@@ -1,7 +1,8 @@
 // Static site generator for SublimeHR. Run: node build.mjs  → outputs ./dist
 // The content comes from MongoDB (what the admin panel saved) laid over the defaults in src/. With no database
 // (or with --no-db) the code defaults are used, so the output is the same as before the CMS existed.
-import { mkdirSync, writeFileSync, rmSync, cpSync, createWriteStream } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync, cpSync, createWriteStream, mkdtempSync, readdirSync, readFileSync, existsSync, renameSync, copyFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
@@ -25,9 +26,11 @@ const P = await import("./src/pages.mjs");
 const { home2 } = await import("./src/home2.mjs");
 
 const root = dirname(fileURLToPath(import.meta.url));
-const out = join(root, "dist");
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
+// The site is made in a temporary folder and moved into dist/ file by file only when every page is ready. A build
+// that fails leaves the live website as it was, and visitors never meet a half-empty folder.
+const dist = join(root, "dist");
+const out = mkdtempSync(join(tmpdir(), "sublimehr-build-"));
+process.on("exit", () => rmSync(out, { recursive: true, force: true }));
 cpSync(join(root, "static"), out, { recursive: true });
 
 const routes = [
@@ -164,4 +167,17 @@ if (DB) {
   await DB.saveRegistry(registry());
   await DB.close();
 }
+
+const filesIn = (d, base = "") => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesIn(join(d, e.name), base + e.name + "/") : [base + e.name])) : []);
+const made = filesIn(out).sort((a, b) => a.endsWith(".html") - b.endsWith(".html")); // styles and scripts first, then the pages that use them
+for (const f of made) {
+  const from = join(out, f), to = join(dist, f), fresh = readFileSync(from);
+  if (existsSync(to) && readFileSync(to).equals(fresh)) continue;
+  mkdirSync(dirname(to), { recursive: true });
+  writeFileSync(to + ".new", fresh);
+  try { renameSync(to + ".new", to); } catch { copyFileSync(from, to); rmSync(to + ".new", { force: true }); } // Windows: the file is being read
+}
+const keep = new Set(made);
+for (const f of filesIn(dist)) if (!keep.has(f)) rmSync(join(dist, f), { force: true });
+(function prune(d) { for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) prune(join(d, e.name)); if (d !== dist && !readdirSync(d).length) rmSync(d, { recursive: true, force: true }); })(dist);
 console.log(`Built ${routes.length + 1} pages → dist/${DB ? " (content from MongoDB)" : ""}`);

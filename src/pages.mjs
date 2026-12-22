@@ -245,7 +245,7 @@ ${phero({ eyebrow: "FAQ", tone: "peach", title: `Ask us ${squiggle("anything.")}
 </section>
 ${cta({ title: "Still have questions?", lead: "Talk to a real HR expert — we usually reply within one business day, or instantly on WhatsApp.", primary: ["Contact us", "/contact/"], secondary: ["Chat on WhatsApp", site.whatsapp] })}
 `;
-  return page({ title: "FAQ — SublimeHR Questions & Answers", description: "Answers to 50 questions about SublimeHR: getting started, attendance, leave, payroll, reports, security, custom development, pricing, implementation, mobile and integrations.", path: "/faq/", active: "company", ld: [crumbLd(trail), faqLd(all.map(([q, a]) => [q, a]))], body });
+  return page({ title: "FAQ — SublimeHR Questions & Answers", description: "Answers to 50 questions about SublimeHR: attendance, leave, payroll, reports, security, pricing, implementation, mobile and integrations.", path: "/faq/", active: "company", ld: [crumbLd(trail), faqLd(all.map(([q, a]) => [q, a]))], body });
 }
 
 /* =====================================================================
@@ -289,7 +289,7 @@ function legal({ title, path, intro, sections, description }) {
   const body = `
 ${phero({ title, lead: intro, trail })}
 <section class="section"><div class="container"><article class="prose">
-<p class="sm muted">${t("legal.updated", "Last updated: November 2026")}</p>
+<p class="sm muted">${t("legal.updated", "Last updated: December 2026")}</p>
 ${sections.map(([h, ps]) => `<h2>${h}</h2>${ps.map((p) => (Array.isArray(p) ? `<ul>${p.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<p>${p}</p>`)).join("")}`).join("")}
 <h2>${t("legal.contactTitle", "Contact")}</h2><p>${t("legal.contactText", "Questions about this page? Call")} <a href="${site.phoneHref}">${site.phone}</a> ${t("legal.contactOr", "or <a href=\"/contact/\">contact us</a>.")}</p>
 </article></div></section>`;
@@ -297,14 +297,15 @@ ${sections.map(([h, ps]) => `<h2>${h}</h2>${ps.map((p) => (Array.isArray(p) ? `<
 }
 export function privacy() {
   return legal(c("page.privacy.content", { title: "Privacy Policy", path: "/privacy/", description: "How SublimeHR collects, uses and protects personal information on our website and platform.", intro: "How we collect, use and protect your information.", sections: [
-    ["Information we collect", ["When you fill in a form on our website we collect the details you provide, such as your name, company, work email, phone number and message.", "Our customers' HR data processed in the SublimeHR platform is handled under the agreement with each customer."]],
+    ["Information we collect", ["When you fill in a form on our website we collect the details you provide, such as your name, company, work email, phone number and message.", "With each form we also store the page it was sent from, the date, the IP address and the browser type, to answer you and to stop spam.", "Our customers' HR data processed in the SublimeHR platform is handled under the agreement with each customer."]],
     ["How we use information", [["To respond to demo, quote and sales requests", "To provide, support and improve our services", "To send service-related communication you have asked for"]]],
+    ["Cookies and tracking", ["The website remembers your colour theme and your cookie choice in your own browser. This needs no consent and is not shared.", "Only if you press Accept in the cookie notice, we load:", ["Meta Pixel (Facebook and Instagram), to see which ads lead to enquiries. If you send a form, Meta also receives your email, phone number and name in hashed form, with your IP address and browser type", "Google Analytics, when it is switched on, to count visits and see which pages are read"], "If you press Reject, none of these load. You can change your answer at any time with Cookie settings at the bottom of every page.", "Fonts are loaded from Google Fonts, so Google receives your IP address when a page opens."]],
     ["Data security", ["We use secure cloud infrastructure, encrypted connections, role-based access control, multi-factor authentication and tenant isolation to protect data."]],
     ["Sharing", ["We do not sell personal information. We share it only with service providers who help us operate our services, or where required by law."]],
     ["Your rights", ["You may request access to, correction of, or deletion of your personal information by contacting us."]]] }, { label: "Privacy policy", group: "Privacy & terms", help: "sections: [heading, paragraphs]. A paragraph that is a list becomes bullet points." }));
 }
 export function terms() {
-  return legal(c("page.terms.content", { title: "Terms & Conditions", path: "/terms/", description: "Terms and conditions for using the SublimeHR website and services.", intro: "The terms that apply when you use our website and services.", sections: [
+  return legal(c("page.terms.content", { title: "Terms & Conditions", path: "/terms/", description: "The terms for using the SublimeHR website and services: use of the site, subscriptions, intellectual property, liability and changes.", intro: "The terms that apply when you use our website and services.", sections: [
     ["Use of the website", ["By using this website you agree to these terms. Content is provided for general information about SublimeHR products and services."]],
     ["Subscriptions", ["Use of the SublimeHR platform is governed by the subscription agreement or order form agreed with each customer. Monthly plans are month-to-month; annual plans run for 12 months with auto-renewal."]],
     ["Intellectual property", ["The SublimeHR name, logo, software and website content are the property of SublimeHR and may not be used without permission."]],
