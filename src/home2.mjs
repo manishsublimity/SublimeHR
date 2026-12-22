@@ -446,7 +446,7 @@ export function homeFooter() {
 }
 
 export function home2(path = "/") {
-  const S = seo("/", "SublimeHR: HR that is alive", site.description);
+  const S = seo("/", "SublimeHR: HR that is alive", "Cloud HR software that unifies attendance, leave, payroll, shift scheduling and employee self-service. 70+ features, 13 reports, English & Arabic.");
   return `<!doctype html>
 <html lang="en">
 <head>

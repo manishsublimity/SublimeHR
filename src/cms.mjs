@@ -88,16 +88,33 @@ export function seo(path, title, description) {
   return S;
 }
 
+const V = Date.now().toString(36);
 const escA = (s = "") => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 export function headExtra() {
   const s = state.settings || {};
   const out = [];
   if (s.googleVerify) out.push(`<meta name="google-site-verification" content="${escA(s.googleVerify)}">`);
   if (s.bingVerify) out.push(`<meta name="msvalidate.01" content="${escA(s.bingVerify)}">`);
-  if (/^G-[A-Z0-9]+$/i.test(s.ga4 || "")) out.push(`<script async src="https://www.googletagmanager.com/gtag/js?id=${s.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${s.ga4}")</script>`);
-  // Meta Pixel: PageView on every page; the forms add a Lead event with the same event ID the server sends (Conversions API)
-  if (/^\d{10,20}$/.test(s.metaPixel || "")) out.push(`<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init","${s.metaPixel}");fbq("track","PageView")</script><noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${s.metaPixel}&amp;ev=PageView&amp;noscript=1"></noscript>`);
-  if (s.headCode) out.push(s.headCode);
+  // Google Analytics, the Meta Pixel and scripts from "Extra code" wait for the cookie notice (static/assets/js/consent.js).
+  // The words are read even when no tool is on, so the panel always knows them.
+  const ck = {
+    title: t("legal.cookieTitle", "Cookies, your choice"),
+    text: t("legal.cookieText", "We use analytics and advertising cookies to see which pages help and which ads work. The site works fully without them."),
+    link: t("legal.cookieLink", "Privacy Policy"),
+    yes: t("legal.cookieYes", "Accept"),
+    no: t("legal.cookieNo", "Reject"),
+    settings: t("legal.cookieSettings", "Cookie settings")
+  };
+  if (/^G-[A-Z0-9]+$/i.test(s.ga4 || "")) ck.ga4 = s.ga4;
+  if (/^\d{10,20}$/.test(s.metaPixel || "")) ck.pixel = s.metaPixel;
+  if (s.headCode) {
+    // <meta> tags (site checks) do not track anybody: they stay in the page. Everything else waits.
+    const rest = String(s.headCode).replace(/<!--[^]*?-->|<(script|noscript|style)\b[^]*?<\/\1\s*>|<meta\b[^>]*>/gi, (m) => { if (!/^<meta\b/i.test(m)) return m; out.push(m); return ""; }).trim();
+    if (rest) ck.head = rest;
+  }
+  if (ck.ga4 || ck.pixel || ck.head) out.push(`<link rel="stylesheet" href="/assets/css/consent.css?v=${V}">
+<script type="application/json" id="ck-cfg">${JSON.stringify(ck).replace(/</g, "\\u003c")}</script>
+<script src="/assets/js/consent.js?v=${V}" defer></script>`);
   return out.length ? "\n" + out.join("\n") : "";
 }
 

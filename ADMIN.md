@@ -21,7 +21,7 @@ server/index.mjs (Express) ── /admin (panel) ── /admin/api ── /api (
 
 ## Setup
 
-1. Install Node 20.6+ and MongoDB (local, or a free MongoDB Atlas cluster).
+1. Install Node 20.19+ and MongoDB (local, or a free MongoDB Atlas cluster).
 2. `npm install`
 3. Copy `.env.example` to `.env` and fill in `MONGODB_URI`, `ADMIN_USER`, `ADMIN_PASSWORD` (10+ characters) and `ADMIN_NAME`. `.env` is never committed.
 4. `npm run db:seed` loads all current content into MongoDB.
@@ -76,6 +76,16 @@ Security: scrypt passwords, signed HttpOnly SameSite cookie, sign-in locked for 
 - `npm run db:export` writes all content, SEO and settings to `database/sublimehr-content.json`.
 - `npm run db:import -- --yes` loads that file into another database.
 - `npm run admin:create -- <username> <password> [admin|editor]` adds a user or resets a password.
+
+## Safety rules built in
+
+- **Publishing** builds the site in a temporary folder and swaps the files in only when every page is ready. If a build fails, visitors keep the last good version and the panel says so.
+- **Editors** can use bold, links, line breaks and similar tags in texts. Scripts, `onclick=` and `javascript:` links are refused. Admins are not limited.
+- **Forms**: at most 5 enquiries per email and 20 per connection in an hour. Reference numbers are never used twice.
+- **CSV export**: a cell that Excel would run as a formula gets an apostrophe in front.
+- **Headers**: Content-Security-Policy, X-Frame-Options and, on https, HSTS (`server/safe.mjs`). A plain static host does not send them; set them there yourself.
+- **Cookies**: Google Analytics, the Meta Pixel and scripts in "Extra code" load only after a visitor presses Accept. The words are under Pages → Privacy policy → Cookie notice.
+- **Meta from the server**: `backend/google-apps-script/Code.gs` sends a Lead to Meta only when the visitor accepted. Paste the new file into Apps Script and deploy a new version, otherwise the old one keeps sending every lead.
 
 ## Deploy
 

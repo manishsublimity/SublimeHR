@@ -1,6 +1,6 @@
 // SublimeHR admin panel: one small app, hash routes, talks to /admin/api. All user text goes in via textContent.
 // What each screen shows (pages, sections, field labels) comes from schema.js.
-import { PAGES, MENUS, SETTINGS, modulePage } from "./schema.js?v=4";
+import { PAGES, MENUS, SETTINGS, modulePage } from "./schema.js?v=5";
 const app = document.querySelector("[data-app]");
 const toastEl = document.querySelector("[data-toast]");
 const S = { me: null, icons: null, dirty: false };
@@ -1412,7 +1412,7 @@ function hfPreview(sc, edits, openTab) {
     if (!root) return;
     state.textContent = "Up to date"; el.classList.remove("is-busy");
     const st = doc.createElement("style");
-    st.textContent = "html{scroll-behavior:auto!important}*{transition-duration:0s!important;animation-duration:0s!important}.rv,[data-rv]{opacity:1!important;transform:none!important}[data-guide],.lamp,.top-btn{display:none!important}";
+    st.textContent = "html{scroll-behavior:auto!important}*{transition-duration:0s!important;animation-duration:0s!important}.rv,[data-rv]{opacity:1!important;transform:none!important}[data-guide],.lamp,.top-btn,.cookienote{display:none!important}";
     doc.head.append(st);
     const box = doc.createElement("div");
     box.style.cssText = "position:fixed;pointer-events:none;border:2px solid #3558F5;border-radius:10px;z-index:2147483646;display:none;box-shadow:0 0 0 4px rgba(53,88,245,.15)";
@@ -1485,7 +1485,7 @@ async function viewTracking() {
     const head = h("textarea", { class: "adm-ta", rows: 4, placeholder: "<meta …> or <script …>", "aria-label": "Extra code in every page head" }); head.value = google.headCode || ""; head.oninput = () => { google.headCode = head.value; bar.dirty(); };
     const n = [google.ga4, google.metaPixel, google.headCode].filter(Boolean).length;
     shell("Tracking & ads", "Visitor numbers and ad tracking", null,
-      whatIs("chart", "These tools count visitors and tell your ads which visits became enquiries. Each one is off until you paste its ID. Form enquiries also reach Meta from the server, so nothing is counted twice.", { link: ["Open Google Analytics", "https://analytics.google.com/"], pill: n ? `${n} tool${n > 1 ? "s" : ""} on` : "No tools on", tone: n ? "good" : "ok" }),
+      whatIs("chart", "These tools count visitors and tell your ads which visits became enquiries. Each one is off until you paste its ID, and loads only for visitors who accept the cookie notice.", { link: ["Open Google Analytics", "https://analytics.google.com/"], pill: n ? `${n} tool${n > 1 ? "s" : ""} on` : "No tools on", tone: n ? "good" : "ok" }),
       stCard("Visitors", null,
         stRow("Google Analytics 4", "Counts visitors, where they came from and what they read. The ID looks like G-XXXXXXXXXX. Leave it empty for no analytics.", input("ga4", "G-"), { chip: [brand("ga"), openChip("https://analytics.google.com/")] })),
       stCard("Ads", null,

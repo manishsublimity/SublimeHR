@@ -235,6 +235,7 @@ function metaLead_(form, d, saved) {
   var props = PropertiesService.getScriptProperties();
   var token = props.getProperty("META_CAPI_TOKEN");
   if (!token || !CONFIG.META_DATASET_ID) return;            // not set up: skip quietly
+  if (d.ads_consent !== "yes") return;                       // the visitor did not accept advertising cookies
   var parts = String(d.name || "").trim().split(/\s+/);
   var phone = String(d.phone || "").replace(/\D/g, "");
   if (phone.length === 10) phone = "91" + phone;          // Indian number typed without the country code
@@ -267,7 +268,7 @@ function metaLead_(form, d, saved) {
 // Run this once from the editor after setting META_CAPI_TOKEN (and META_TEST_EVENT_CODE):
 // a test Lead should show under Events Manager → Test events within a minute.
 function testMetaLead() {
-  metaLead_(FORMS.contact_sales, { name: "Test Lead", email: "test@example.com", phone: "+91 9876543210", page: "sublimehr.com/contact/", event_id: "test-" + Date.now() }, { id: "CT-TEST" });
+  metaLead_(FORMS.contact_sales, { name: "Test Lead", email: "test@example.com", phone: "+91 9876543210", page: "sublimehr.com/contact/", event_id: "test-" + Date.now(), ads_consent: "yes" }, { id: "CT-TEST" });
 }
 
 function json_(obj) {

@@ -1005,3 +1005,8 @@
 .mba:not([data-state="after"]) .mba__tiles { background: linear-gradient(rgba(96,84,128,.22) 2px, transparent 2px) 0 0 / 100% 44px, linear-gradient(90deg, rgba(96,84,128,.22) 2px, transparent 2px) 0 0 / 60px 100%; }
 .mba:not([data-state="after"]) .mba__tiles::after { background: radial-gradient(ellipse at 50% 100%, rgba(120,104,160,.2), transparent 65%); }
 @media (prefers-reduced-motion: reduce) { .mba:not([data-state="after"]) .mba__chaos { animation: none; } }
+/* consent row at the end of the forms */
+.cf-field.cf-agree { gap: 8px; } .cf-field.cf-agree label { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; font: 500 15px/1.5 var(--f); color: var(--ink2); cursor: pointer; }
+.cf-field.cf-agree input { flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border-radius: 8px; accent-color: var(--world); box-shadow: none; background: none; cursor: pointer; }
+.cf-field.cf-agree input:focus { box-shadow: none; background: none; } .cf-field.cf-agree input:focus-visible { outline: 3px solid color-mix(in srgb, var(--world) 40%, transparent); outline-offset: 2px; }
+.cf-field.cf-agree.invalid input { box-shadow: none; outline: 2px solid #E8590C; outline-offset: 2px; } .cf-agree a { color: var(--world); font-weight: 700; }

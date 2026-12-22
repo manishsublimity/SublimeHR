@@ -12,11 +12,11 @@ import { col, media, TEXT_GROUPS } from "./db.mjs";
 import { requireUser, requireAdmin, checkPassword, hashPassword, passwordProblem, setSession, clearSession, lockedFor, noteFail, noteOk, publicUser } from "./auth.mjs";
 import { rebuild, buildStatus } from "./builder.mjs";
 import { spawn } from "node:child_process";
+import { wrap, editorGuard, csvCell } from "./safe.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const r = express.Router();
 r.use(express.json({ limit: "4mb" }));
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const by = (req) => req.user?.username || "system";
 const log = (req, action, target, detail = "") => col("activity").insertOne({ at: new Date(), by: by(req), action, target, detail: String(detail).slice(0, 300) });
 const KEEP = 25;
@@ -26,7 +26,7 @@ async function keepRevision(ref, value, user) {
   const old = await col("revisions").find({ ref }).sort({ at: -1 }).skip(KEEP).project({ _id: 1 }).toArray();
   if (old.length) await col("revisions").deleteMany({ _id: { $in: old.map((o) => o._id) } });
 }
-const publish = async (res, extra = {}) => { const b = await rebuild(); res.json({ ok: b.ok, build: b, ...extra }); };
+const publish = async (res, extra = {}) => { const b = await rebuild(); res.json({ ok: b.ok, build: b, ...(b.ok ? {} : { error: "Saved, but the new version could not be built. Visitors still see the last good version. Use History to undo this change." }), ...extra }); };
 
 // ---------------- session ----------------
 r.post("/login", wrap(async (req, res) => {
@@ -66,6 +66,7 @@ r.post("/reset", wrap(async (req, res) => {
 }));
 
 r.use(wrap(requireUser));
+r.use(editorGuard); // editors cannot put scripts into page texts
 r.get("/me", (req, res) => res.json({ ok: true, user: publicUser(req.user), groups: TEXT_GROUPS }));
 // the bell: unread enquiries, drafts waiting and (for admins) people who forgot their password
 r.get("/notices", wrap(async (req, res) => {
@@ -439,8 +440,8 @@ r.put("/settings", requireAdmin, wrap(async (req, res) => {
 // ---------------- enquiries ----------------
 const enqFilter = (q) => {
   const f = {};
-  if (q.form) f.form = q.form;
-  if (q.status) f.status = q.status;
+  if (q.form) f.form = String(q.form);
+  if (q.status) f.status = String(q.status);
   if (q.q) { const re = new RegExp(String(q.q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); f.$or = [{ name: re }, { email: re }, { company: re }, { phone: re }, { ref: re }, { message: re }]; }
   return f;
 };
@@ -464,8 +465,7 @@ r.delete("/enquiries/:id", requireAdmin, wrap(async (req, res) => {
 }));
 r.get("/enquiries.csv", wrap(async (req, res) => {
   const cols = ["ref", "createdAt", "formName", "status", "name", "company", "email", "phone", "size", "industry", "plan", "modules", "customization", "demoDate", "message", "page", "notes"];
-  const q = (v) => `"${String(v instanceof Date ? v.toISOString() : v ?? "").replace(/"/g, '""')}"`;
-  const rows = (await col("enquiries").find(enqFilter(req.query)).sort({ createdAt: -1 }).toArray()).map((d) => cols.map((c) => q(d[c])).join(","));
+  const rows = (await col("enquiries").find(enqFilter(req.query)).sort({ createdAt: -1 }).toArray()).map((d) => cols.map((c) => csvCell(d[c])).join(","));
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="sublimehr-enquiries-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send("﻿" + [cols.join(","), ...rows].join("\r\n"));
@@ -579,6 +579,12 @@ async function freeSlug(base) {
   while (list.some((m) => m.slug === s)) s = `${base}-${n++}`;
   return s;
 }
+// a product that is online owns its address: a redirect left from a deleted or renamed product must not hide it
+async function clearRedirect(slug) {
+  const rd = (await col("settings").findOne({ _id: "redirects" }))?.list || [], at = `/software/${slug}`;
+  const keep = rd.filter((x) => x.from.replace(/\/$/, "") !== at);
+  if (keep.length !== rd.length) await col("settings").updateOne({ _id: "redirects" }, { $set: { list: keep } });
+}
 const blankProduct = (name, slug) => ({ slug, name, short: "One line about it", icon: "grid", tone: "", tagline: name, summary: "", problem: "", solution: "", benefits: [], features: [], useCases: [], faqs: [], offline: true });
 r.post("/products", wrap(async (req, res) => {
   const name = String(req.body.name || "").trim().slice(0, 80);
@@ -603,6 +609,7 @@ r.patch("/products/:slug", wrap(async (req, res) => {
   let name = "";
   const found = await editBlock(req, "modules", (v) => { const m = v.find((x) => x.slug === req.params.slug); if (!m) return false; name = m.name; if (req.body.offline) m.offline = true; else delete m.offline; return true; });
   if (!found) return res.status(404).json({ ok: false, error: "No such product." });
+  if (!req.body.offline) await clearRedirect(req.params.slug);
   await log(req, req.body.offline ? "took offline" : "put online", name);
   await publish(res);
 }));
@@ -647,7 +654,7 @@ r.delete("/products/:slug", requireAdmin, wrap(async (req, res) => {
 
 // ---------------- deleted items (bin) ----------------
 async function toBin(req, kind, label, data) { await col("trash").insertOne({ kind, label, data, at: new Date(), by: by(req) }); }
-r.get("/trash", wrap(async (req, res) => res.json({ ok: true, list: await col("trash").find().sort({ at: -1 }).project({ "data.hash": 0, "data.salt": 0 }).toArray() })));
+r.get("/trash", wrap(async (req, res) => res.json({ ok: true, list: await col("trash").find(req.user.role === "admin" ? {} : { kind: { $ne: "user" } }).sort({ at: -1 }).project({ "data.hash": 0, "data.salt": 0, "data.resetHash": 0, "data.resetExp": 0 }).toArray() })));
 r.post("/trash/:id/restore", wrap(async (req, res) => {
   const t = await col("trash").findOne({ _id: new ObjectId(req.params.id) });
   if (!t) return res.status(404).json({ ok: false, error: "It is no longer in Deleted items." });
@@ -660,8 +667,7 @@ r.post("/trash/:id/restore", wrap(async (req, res) => {
     if (list.some((m) => m.slug === t.data.item.slug)) return res.status(400).json({ ok: false, error: "A product with that address exists again." });
     await editBlock(req, "modules", (v) => v.push(t.data.item));
     for (const [k, val] of Object.entries(t.data.extra || {})) await editBlock(req, k, (v) => { v[t.data.item.slug] = val; });
-    const from = `/software/${t.data.item.slug}/`, rd = (await col("settings").findOne({ _id: "redirects" }))?.list || [];
-    await col("settings").updateOne({ _id: "redirects" }, { $set: { list: rd.filter((x) => !(x.auto && x.from === from)) } });
+    await clearRedirect(t.data.item.slug);
   }
   await col("trash").deleteOne({ _id: t._id });
   await log(req, "put back", t.label, t.kind);
@@ -688,5 +694,5 @@ r.get("/activity", wrap(async (req, res) => res.json({ ok: true, list: await col
 r.get("/build", (req, res) => res.json({ ok: true, ...buildStatus() }));
 r.post("/build", wrap(async (req, res) => { await log(req, "rebuilt the site", ""); await publish(res); }));
 
-r.use((err, req, res, next) => { console.error(err); res.status(500).json({ ok: false, error: "Something went wrong on the server: " + (err.message || err) }); });
+r.use((err, req, res, next) => { console.error(err); res.status(500).json({ ok: false, error: err.type === "entity.parse.failed" ? "The request could not be read." : "Something went wrong on the server. Please try again." }); });
 export default r;
